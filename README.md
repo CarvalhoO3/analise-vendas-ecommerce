@@ -1,0 +1,91 @@
+# Análise de vendas de e-commerce com SQL, Python e painel
+
+Projeto de portfólio de análise de dados com dados públicos de um marketplace brasileiro (Olist).
+
+![Faturamento mensal](graficos/faturamento_mensal.png)
+
+## Pergunta de negócio
+
+Se eu fosse analista de dados dessa loja, o que eu levaria para a reunião do time comercial?
+
+1. Quanto a loja vende por mês e se está crescendo.
+2. Quanto o cliente gasta por pedido (ticket médio).
+3. Quais categorias trazem mais dinheiro.
+4. Se o atraso na entrega piora a avaliação do cliente.
+5. De quais estados vêm os pedidos.
+6. Quantos clientes voltam a comprar.
+
+## Dados
+
+- **Fonte:** [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), publicado pela Olist no Kaggle. São cerca de 100 mil pedidos reais e anonimizados, feitos entre 2016 e 2018.
+- **Licença:** [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (uso livre com crédito à fonte, sem fins comerciais, compartilhando do mesmo jeito).
+- **Cópia usada para baixar:** os mesmos CSVs, espelhados no GitHub em [spdrio/Brazilian-E-Commerce-Public-Dataset-by-Olist](https://github.com/spdrio/Brazilian-E-Commerce-Public-Dataset-by-Olist).
+- **Arquivos usados:** pedidos (`olist_orders_dataset.csv`), itens (`olist_order_items_dataset.csv`), clientes (`olist_customers_dataset.csv`), produtos (`olist_products_dataset.csv`) e avaliações (`olist_order_reviews_dataset.csv`).
+- **Período analisado:** jan/2017 a ago/2018. Fiquei só com os meses completos: 2016 tem pouquíssimos pedidos e set/out de 2018 estão cortados na base.
+- **Filtro:** pedidos cancelados ou indisponíveis ficam de fora.
+
+## O que foi feito
+
+1. **Conferência dos dados:** o script conta as linhas de cada tabela, procura chaves repetidas e campos vazios antes de qualquer conta.
+2. **Banco SQLite:** os CSVs viram tabelas num banco SQLite, montado pelo Python (pandas).
+3. **6 consultas SQL comentadas** na pasta [`sql/`](sql/):
+   - `01_faturamento_mensal.sql`: faturamento e pedidos por mês
+   - `02_ticket_medio.sql`: ticket médio, com e sem frete
+   - `03_top_categorias.sql`: 10 categorias que mais faturam
+   - `04_atraso_x_avaliacao.sql`: atraso na entrega x nota da avaliação
+   - `05_estados.sql`: 10 estados com mais pedidos
+   - `06_recompra.sql`: quantos clientes compraram mais de uma vez
+4. **Gráficos** em [`graficos/`](graficos/), feitos com matplotlib.
+5. **Painel** de uma página: [`painel.html`](painel.html), com os indicadores principais e os gráficos.
+6. Os resultados de cada consulta ficam em CSV na pasta `resultados/`.
+
+Alguns cuidados nas contas:
+- Um pedido pode ter vários itens. Para o ticket médio, somo os itens de cada pedido antes de tirar a média.
+- Na base, cada pedido gera um código de cliente novo. Para a recompra, uso o código único da pessoa (`customer_unique_id`).
+- Alguns pedidos têm mais de uma avaliação. Uso a média por pedido, para cada pedido contar uma vez só.
+
+## Conclusões
+
+Números gerados pelo `analise.py` (também em `resultados/conclusoes.md`):
+
+<!-- CONCLUSOES:INICIO -->
+1. Crescimento: o 1º semestre de 2018 faturou R$ 5,6 mi, 177,9% maior que o 1º semestre de 2017 (R$ 2,0 mi). O melhor mês foi nov/17 (mês da Black Friday), com R$ 1,0 mi.
+2. Ticket médio: cada pedido custou em média R$ 160,19 ao cliente, e o frete representa 14,2% desse valor.
+3. Categorias: a líder é Beleza saude, com 9,3% do faturamento. As 3 maiores somam 25,9%.
+4. Atraso derruba a nota: pedidos que chegaram no prazo têm nota média 4,28; com 8 dias ou mais de atraso, 1,69. As notas 1 ou 2 sobem de 9,5% para 79,4%. 6,8% dos pedidos entregues e avaliados chegaram atrasados.
+5. Concentração e recompra: SP responde por 41,9% dos pedidos e SP, RJ, MG somam 66,5%. Só 3,0% dos 94.707 clientes compraram mais de uma vez.
+<!-- CONCLUSOES:FIM -->
+
+## Como rodar
+
+Precisa de Python 3.9 ou mais novo, com pandas e matplotlib:
+
+```
+python -m pip install pandas matplotlib
+```
+
+O `-I` nos comandos abaixo faz o Python ignorar pacotes instalados só para o seu usuário. Se aparecer "No module named pandas", instale num ambiente virtual (`python -m venv .venv`, ative e rode o pip de novo) ou rode sem o `-I`.
+
+Baixe os CSVs para a pasta `dados/` (PowerShell, dentro da pasta do projeto):
+
+```powershell
+mkdir dados
+$base = "https://raw.githubusercontent.com/spdrio/Brazilian-E-Commerce-Public-Dataset-by-Olist/master/files"
+foreach ($f in "olist_orders_dataset.csv","olist_order_items_dataset.csv","olist_customers_dataset.csv","olist_products_dataset.csv","olist_order_reviews_dataset.csv") {
+  curl.exe -L -o "dados\$f" "$base/$f"
+}
+```
+
+Se preferir a fonte oficial, baixe o zip no Kaggle e coloque esses 5 arquivos em `dados/`.
+
+Depois rode:
+
+```
+python -I analise.py
+```
+
+O comando gera `graficos/`, `resultados/` e `painel.html`.
+
+## Ferramentas
+
+SQL (SQLite), Python, pandas, matplotlib, HTML/CSS.

@@ -1,0 +1,6 @@
+# CSVs baixados (grandes, e a fonte oficial é o Kaggle)
+dados/
+__pycache__/
+.venv/
+linkedin.txt
+preencher_textos.py
