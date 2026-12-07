@@ -5,21 +5,23 @@ O que faz:
 1. Confere e carrega os CSVs da pasta dados/ num banco SQLite (em memória).
 2. Roda as consultas da pasta sql/ e salva cada resultado em resultados/.
 3. Gera os gráficos em graficos/.
-4. Escreve resultados/numeros.json, resultados/conclusoes.md e painel.html.
+4. Escreve resultados/numeros.json, resultados/conclusoes.md e painel.html
+   (a partir do modelo painel_modelo.html, com os dados embutidos em JSON).
 
 Como rodar:  python -I analise.py
 """
 import html
 import json
+import re
 import sqlite3
 from pathlib import Path
-from string import Template
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
+from PIL import Image
 from matplotlib.ticker import FuncFormatter
 
 PASTA = Path(__file__).resolve().parent
@@ -162,7 +164,7 @@ def grafico_faturamento(df):
 
 
 def grafico_categorias(df):
-    df = df.iloc[::-1]
+    df = df.head(10).iloc[::-1]
     fig, ax = plt.subplots(figsize=(8, 5))
     nomes = [nome_categoria(c) for c in df["categoria"]]
     ax.barh(nomes, df["faturamento"], color=AZUL, height=0.65)
@@ -194,7 +196,7 @@ def grafico_atraso(df):
 
 
 def grafico_estados(df):
-    df = df.iloc[::-1]
+    df = df.head(10).iloc[::-1]
     fig, ax = plt.subplots(figsize=(8, 5))
     ax.barh(df["estado"], df["participacao_pct"], color=AZUL, height=0.65)
     for y, (pct, ticket) in enumerate(zip(df["participacao_pct"], df["ticket_medio"])):
@@ -294,85 +296,153 @@ def calcular_numeros(r):
 
 # ---------- 4. painel ----------
 
-PAINEL = Template("""<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<title>Painel de vendas de e-commerce | Olist</title>
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #f3f5f8; color: #1d2733;
-         font-family: "Segoe UI", Roboto, Arial, sans-serif; }
-  .pagina { width: 1200px; margin: 0 auto; padding: 40px 44px 28px; background: #fff; }
-  header { border-bottom: 3px solid #1f4e79; padding-bottom: 18px; margin-bottom: 26px; }
-  .rotulo { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #5b6b7c; }
-  h1 { margin: 6px 0 6px; font-size: 30px; }
-  .sub { margin: 0; color: #4a5a6a; font-size: 16px; }
-  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 26px; }
-  .kpi { background: #f6f8fb; border-left: 4px solid #1f4e79; padding: 14px 16px; border-radius: 4px; }
-  .kpi.alerta { border-left-color: #b23a3a; }
-  .kpi .valor { font-size: 26px; font-weight: 700; }
-  .kpi .nome { font-size: 13px; color: #5b6b7c; margin-top: 4px; }
-  .achados { background: #fbfcfd; border: 1px solid #e3e7ec; border-radius: 6px;
-             padding: 14px 22px; margin-bottom: 26px; }
-  .achados h2 { font-size: 16px; margin: 4px 0 8px; }
-  .achados li { margin: 6px 0; line-height: 1.45; font-size: 15px; }
-  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-  .grade .largo { grid-column: 1 / 3; }
-  .grade img { width: 100%; border: 1px solid #edf0f3; border-radius: 6px; }
-  footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid #e3e7ec;
-           font-size: 12.5px; color: #5b6b7c; display: flex; justify-content: space-between; }
-</style>
-</head>
-<body>
-<div class="pagina">
-  <header>
-    <div class="rotulo">Projeto de análise de dados</div>
-    <h1>Vendas de um marketplace brasileiro, $periodo</h1>
-    <p class="sub">$pedidos pedidos reais e anonimizados da Olist, analisados com SQL e Python</p>
-  </header>
-
-  <section class="kpis">
-    <div class="kpi"><div class="valor">$faturamento</div><div class="nome">Faturamento em produtos</div></div>
-    <div class="kpi"><div class="valor">$pedidos</div><div class="nome">Pedidos no período</div></div>
-    <div class="kpi"><div class="valor">$ticket</div><div class="nome">Ticket médio (com frete)</div></div>
-    <div class="kpi alerta"><div class="valor">$pct_atrasados%</div><div class="nome">Entregas com atraso</div></div>
-    <div class="kpi alerta"><div class="valor">$recompra_pct%</div><div class="nome">Clientes que compraram de novo</div></div>
-  </section>
-
-  <section class="achados">
-    <h2>O que os dados mostram</h2>
-    <ul>
-      <li>$achado1</li>
-      <li>$achado2</li>
-      <li>$achado3</li>
-    </ul>
-  </section>
-
-  <section class="grade">
-    <img class="largo" src="graficos/faturamento_mensal.png" alt="Faturamento mensal">
-    <img src="graficos/atraso_avaliacao.png" alt="Atraso na entrega x nota da avaliação">
-    <img src="graficos/top_categorias.png" alt="Top 10 categorias por faturamento">
-    <img src="graficos/estados.png" alt="Top 10 estados por pedidos">
-    <img src="graficos/recompra.png" alt="Pedidos por cliente">
-  </section>
-
-  <footer>
-    <span>Fonte: Brazilian E-Commerce Public Dataset by Olist (Kaggle), licença CC BY-NC-SA 4.0</span>
-    <span>Luan Carvalho · SQL (SQLite) · Python (pandas, matplotlib)</span>
-  </footer>
-</div>
-</body>
-</html>
-""")
+def linhas_tabela(linhas):
+    """Cada linha é uma lista de (texto, classe) e vira um <tr> já escapado."""
+    saida = []
+    for celulas in linhas:
+        tds = "".join(f'<td class="{c}">{html.escape(str(v))}</td>' if c else f"<td>{html.escape(str(v))}</td>"
+                      for v, c in celulas)
+        saida.append(f"              <tr>{tds}</tr>")
+    return "\n".join(saida)
 
 
-def gerar_painel(t, conclusoes):
-    valores = {chave: html.escape(str(valor)) for chave, valor in t.items()}
-    # no painel vão as conclusões de crescimento, atraso e concentração/recompra
-    for n, indice in enumerate([0, 3, 4], start=1):
-        valores[f"achado{n}"] = html.escape(conclusoes[indice])
-    (PASTA / "painel.html").write_text(PAINEL.substitute(valores), encoding="utf-8")
+def gerar_painel(t, r):
+    """Preenche painel_modelo.html com os números e os dados das consultas."""
+    fat = r["01_faturamento_mensal"]
+    tic = r["02_ticket_medio"].iloc[0]
+    cat = r["03_top_categorias"]
+    atr = r["04_atraso_x_avaliacao"]
+    est = r["05_estados"]
+    rec = r["06_recompra"]
+    dia = r["07_atraso_por_dia"]
+    e = {k: html.escape(str(v)) for k, v in t.items()}
+
+    def lista_br(itens):
+        return ", ".join(itens[:-1]) + " e " + itens[-1]
+
+    extra_pico = ", mês da Black Friday" if t["pico_mes"] == "nov/17" else ""
+    respostas = {
+        "resposta_vendas": (
+            f"O 1º semestre de 2018 faturou {e['sem1_2018']}, <mark>{e['crescimento']}% "
+            f"{e['crescimento_sentido']}</mark> que o de 2017 ({e['sem1_2017']}). "
+            f"O melhor mês foi {e['pico_mes']}{extra_pico}, com {e['pico_valor']}."),
+        "resposta_categorias": (
+            f"{e['cat_lider']} lidera com <mark>{e['cat_lider_pct']}%</mark> do faturamento. "
+            f"As 3 maiores somam {e['top3_cat_pct']}%."),
+        "resposta_atraso": (
+            f"No prazo, a nota média é {e['nota_prazo']}. Com 8 dias ou mais de atraso, cai para "
+            f"<mark>{e['nota_atraso8']}</mark>, e as notas 1 ou 2 vão de {e['ruins_prazo']}% para "
+            f"{e['ruins_atraso8']}%."),
+        "resposta_estados": (
+            f"{e['estado_lider']} sozinho faz <mark>{e['estado_lider_pct']}%</mark> dos pedidos, e "
+            f"{html.escape(lista_br(list(est['estado'].head(3))))} somam {e['top3_estados_pct']}%."),
+        "resposta_clientes": (
+            f"O pedido médio sai por {e['ticket']}, e {e['frete_pct']}% disso é frete. Só "
+            f"<mark>{e['recompra_pct']}%</mark> dos {e['clientes']} clientes compraram mais de uma vez."),
+    }
+
+    linhas_meses = linhas_tabela(
+        [[(rotulo_mes(m), ""), (reais(v, 0), "n"), (br(p, 0), "n")]
+         for m, p, v in zip(fat["mes"], fat["pedidos"], fat["faturamento"])])
+    linhas_categorias = linhas_tabela(
+        [[(f"{i}º", "posicao col-opc"), (nome_categoria(c), "quebra"), (reais(v, 0), "n"), (br(p, 0), "n col-opc"),
+          (f"{br(pct)}%", "n")]
+         for i, (c, p, v, pct) in enumerate(zip(cat["categoria"], cat["pedidos"],
+                                                cat["faturamento"], cat["participacao_pct"]), start=1)])
+    linhas_estados = linhas_tabela(
+        [[(f"{i}º", "posicao col-opc"), (uf, ""), (br(p, 0), "n"), (f"{br(pct)}%", "n"), (reais(tk), "n")]
+         for i, (uf, p, pct, tk) in enumerate(zip(est["estado"], est["pedidos"],
+                                                 est["participacao_pct"], est["ticket_medio"]), start=1)])
+
+    faixas = []
+    for _, f in atr.iterrows():
+        classe = ' class="critica"' if f["ordem"] == atr["ordem"].max() else ""
+        faixas.append(
+            f'        <li{classe}><span class="faixa-nota">{br(f["nota_media"], 2)}</span>'
+            f'<span class="faixa-nome">{html.escape(f["faixa"])}</span>'
+            f'<span class="faixa-det">{br(f["pct_pedidos"])}% dos pedidos · '
+            f'{br(f["pct_notas_1_ou_2"])}% deram nota 1 ou 2</span></li>')
+
+    # barras de composição: ticket (produtos + frete) e pedidos por cliente
+    produto, frete = tic["ticket_medio_sem_frete"], tic["frete_medio"]
+    cores = ["c1", "c2", "c3"]
+    seg_ticket = (f'<span class="c1" style="flex:{produto}"></span>'
+                  f'<span class="c2" style="flex:{frete}"></span>')
+    seg_rec = "".join(f'<span class="{"c-cinza" if g == "1 pedido" else cores[i]}" style="flex:{pct}"></span>'
+                      for i, (g, pct) in enumerate(zip(rec["grupo"], rec["pct_clientes"])))
+    leg_rec = "".join(
+        f'<li><i class="{"c-cinza" if g == "1 pedido" else cores[i]}" aria-hidden="true"></i>'
+        f'<b>{br(pct, 2)}%</b> <span>{html.escape(g)} ({br(n, 0)} clientes)</span></li>'
+        for i, (g, n, pct) in enumerate(zip(rec["grupo"], rec["clientes"], rec["pct_clientes"])))
+    composicoes = f"""        <div class="composicao">
+          <h3>Do que é feito o ticket médio de {e['ticket']}</h3>
+          <div class="barra-comp" aria-hidden="true">{seg_ticket}</div>
+          <ul class="comp-legenda">
+            <li><i class="c1" aria-hidden="true"></i><b>{reais(produto)}</b> <span>produtos</span></li>
+            <li><i class="c2" aria-hidden="true"></i><b>{reais(frete)}</b> <span>frete ({e['frete_pct']}% do valor pago)</span></li>
+          </ul>
+        </div>
+        <div class="composicao">
+          <h3>Quantos pedidos cada um dos {e['clientes']} clientes fez</h3>
+          <div class="barra-comp" aria-hidden="true">{seg_rec}</div>
+          <ul class="comp-legenda">{leg_rec}</ul>
+        </div>"""
+
+    # minigráfico do topo: a mesma série mensal em SVG estático (aparece mesmo sem JavaScript)
+    larg, alt, folga = 360, 120, 10
+    valores = list(fat["faturamento"])
+    topo_v = max(valores)
+    pontos = [(folga + i * (larg - 2 * folga) / (len(valores) - 1), alt - folga - v / topo_v * (alt - 3 * folga))
+              for i, v in enumerate(valores)]
+    linha = " ".join(f"{'M' if i == 0 else 'L'}{x:.1f} {y:.1f}" for i, (x, y) in enumerate(pontos))
+    xp, yp = pontos[valores.index(topo_v)]
+    mini_grafico = (
+        f'        <svg viewBox="0 0 {larg} {alt}" aria-hidden="true" focusable="false">'
+        f'<line x1="{folga}" x2="{larg - folga}" y1="{alt - folga}" y2="{alt - folga}" stroke="rgba(24,32,45,.35)"/>'
+        f'<path d="{linha} L{pontos[-1][0]:.1f} {alt - folga} L{folga} {alt - folga} Z" fill="#2B45D8" fill-opacity=".08"/>'
+        f'<path d="{linha}" fill="none" stroke="#2B45D8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+        f'<circle cx="{xp:.1f}" cy="{yp:.1f}" r="5" fill="#F2C230" stroke="#18202D" stroke-width="1.5"/></svg>')
+
+    dados = {
+        "mensal": [{"rotulo": rotulo_mes(m), "pedidos": int(p), "faturamento": float(v)}
+                   for m, p, v in zip(fat["mes"], fat["pedidos"], fat["faturamento"])],
+        "categorias": [{"posicao": i, "nome": nome_categoria(c), "pedidos": int(p),
+                        "faturamento": float(v), "pct": float(pct)}
+                       for i, (c, p, v, pct) in enumerate(zip(cat["categoria"], cat["pedidos"],
+                                                              cat["faturamento"], cat["participacao_pct"]), start=1)],
+        "dias": [{"dias": int(d), "pedidos": int(p), "nota": float(n), "ruins": float(rr)}
+                 for d, p, n, rr in zip(dia["dias"], dia["pedidos"], dia["nota_media"], dia["pct_notas_1_ou_2"])],
+        "estados": [{"uf": uf, "pedidos": int(p), "pct": float(pct), "ticket": float(tk)}
+                    for uf, p, pct, tk in zip(est["estado"], est["pedidos"],
+                                              est["participacao_pct"], est["ticket_medio"])],
+    }
+    # "</" escapado para o JSON não fechar a tag <script> por engano
+    dados_json = json.dumps(dados, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+    trocas = dict(e)
+    trocas.update(respostas)
+    trocas.update({
+        "total_categorias": str(len(cat)),
+        "linhas_meses": linhas_meses,
+        "linhas_categorias": linhas_categorias,
+        "linhas_estados": linhas_estados,
+        "faixas_atraso": "\n".join(faixas),
+        "composicoes": composicoes,
+        "dados_json": dados_json,
+        "mini_grafico": mini_grafico,
+    })
+    # largura e altura reais dos PNG de reserva, para a página não pular ao carregar
+    for png in GRAFICOS.glob("*.png"):
+        largura, altura = Image.open(png).size
+        trocas[f"tam_{png.stem}"] = f'width="{largura}" height="{altura}"'
+
+    painel = (PASTA / "painel_modelo.html").read_text(encoding="utf-8")
+    for chave, valor in trocas.items():
+        painel = painel.replace("{{" + chave + "}}", valor)
+    sobrou = sorted(set(re.findall(r"\{\{(\w+)\}\}", painel)))
+    if sobrou:
+        raise SystemExit("painel_modelo.html tem campos sem valor: " + ", ".join(sobrou))
+    (PASTA / "painel.html").write_text(painel, encoding="utf-8")
 
 
 def main():
@@ -394,7 +464,7 @@ def main():
     (RESULTADOS / "conclusoes.md").write_text(
         "\n".join(f"{i}. {c}" for i, c in enumerate(conclusoes, start=1)) + "\n",
         encoding="utf-8")
-    gerar_painel(t, conclusoes)
+    gerar_painel(t, r)
 
     print("\nConclusões")
     for i, c in enumerate(conclusoes, start=1):

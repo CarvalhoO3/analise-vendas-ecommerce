@@ -1,70 +1,1264 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="sem-js">
 <head>
 <meta charset="utf-8">
-<title>Painel de vendas de e-commerce | Olist</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de vendas de e-commerce (Olist) | Luan Carvalho</title>
+<meta name="description" content="Painel interativo com 97.905 pedidos reais da Olist, jan/17 a ago/18: faturamento por mês, categorias, atraso x nota, estados e recompra. Feito com SQL e Python.">
+<meta name="theme-color" content="#ECEEE9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='16' width='6' height='12' fill='%2318202D'/%3E%3Crect x='13' y='9' width='6' height='19' fill='%23F2C230'/%3E%3Crect x='22' y='4' width='6' height='24' fill='%2318202D'/%3E%3C/svg%3E">
+<script>document.documentElement.className = 'com-js';</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #f3f5f8; color: #1d2733;
-         font-family: "Segoe UI", Roboto, Arial, sans-serif; }
-  .pagina { width: 1200px; margin: 0 auto; padding: 40px 44px 28px; background: #fff; }
-  header { border-bottom: 3px solid #1f4e79; padding-bottom: 18px; margin-bottom: 26px; }
-  .rotulo { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #5b6b7c; }
-  h1 { margin: 6px 0 6px; font-size: 30px; }
-  .sub { margin: 0; color: #4a5a6a; font-size: 16px; }
-  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 26px; }
-  .kpi { background: #f6f8fb; border-left: 4px solid #1f4e79; padding: 14px 16px; border-radius: 4px; }
-  .kpi.alerta { border-left-color: #b23a3a; }
-  .kpi .valor { font-size: 26px; font-weight: 700; }
-  .kpi .nome { font-size: 13px; color: #5b6b7c; margin-top: 4px; }
-  .achados { background: #fbfcfd; border: 1px solid #e3e7ec; border-radius: 6px;
-             padding: 14px 22px; margin-bottom: 26px; }
-  .achados h2 { font-size: 16px; margin: 4px 0 8px; }
-  .achados li { margin: 6px 0; line-height: 1.45; font-size: 15px; }
-  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-  .grade .largo { grid-column: 1 / 3; }
-  .grade img { width: 100%; border: 1px solid #edf0f3; border-radius: 6px; }
-  footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid #e3e7ec;
-           font-size: 12.5px; color: #5b6b7c; display: flex; justify-content: space-between; }
+:root {
+  --papel: #ECEEE9;
+  --cartao: #F7F8F5;
+  --tinta: #18202D;
+  --grafite: #475163;
+  --linha: rgba(24, 32, 45, 0.16);
+  --linha-fraca: rgba(24, 32, 45, 0.09);
+  --cobalto: #2B45D8;
+  --cobalto-escuro: #1F34AE;
+  --marca-texto: #F2C230;
+
+  --fonte: "Schibsted Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --texto: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --pequeno: 0.875rem;
+  --titulo: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  --titulo-bloco: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem);
+  --numero: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+
+  --margem: clamp(1rem, 0.5rem + 2.6vw, 3rem);
+  --largura: 78rem;
+  --espaco-bloco: clamp(3.5rem, 2.5rem + 4vw, 6.5rem);
+  --raio: 6px;
+  --saida: cubic-bezier(0.16, 1, 0.3, 1);
+  --rapido: 180ms;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0; background: var(--papel); color: var(--tinta);
+  font-family: var(--fonte); font-size: var(--texto); line-height: 1.55;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+}
+::selection { background: var(--marca-texto); color: var(--tinta); }
+a { color: var(--cobalto); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--cobalto-escuro); text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--cobalto); outline-offset: 3px; border-radius: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.08; font-weight: 750; letter-spacing: -0.025em; text-wrap: balance; }
+p { margin: 0 0 1em; max-width: 64ch; }
+/* números tabulares só nas tabelas, onde as colunas precisam alinhar;
+   nos números grandes, eixos e frases a vírgula tabular da fonte abre buracos ("13 , 4") */
+table { font-variant-numeric: tabular-nums; }
+mark {
+  background: linear-gradient(transparent 55%, var(--marca-texto) 55%, var(--marca-texto) 92%, transparent 92%);
+  color: inherit; padding: 0 0.08em; font-weight: 700;
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pular {
+  position: absolute; left: 1rem; top: -4rem; z-index: 30;
+  background: var(--tinta); color: var(--papel); padding: 0.75rem 1rem; text-decoration: none;
+}
+.pular:focus { top: 0.75rem; color: var(--papel); }
+
+/* sem JavaScript: só as imagens e as tabelas; com JavaScript: os gráficos interativos */
+.sem-js .so-js { display: none !important; }
+.com-js .estatico { display: none; }
+
+/* Barra do topo */
+.barra {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  padding: 0.5rem max(var(--margem), calc((100% - var(--largura)) / 2 + var(--margem)));
+  background: color-mix(in srgb, var(--papel) 88%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--linha);
+}
+.marca {
+  display: inline-flex; align-items: center; gap: 0.55rem; min-height: 44px;
+  color: var(--tinta); text-decoration: none; font-weight: 700; font-size: var(--pequeno); white-space: nowrap;
+}
+.marca:hover { color: var(--tinta); }
+.marca .ponto { color: var(--grafite); font-weight: 500; }
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: 44px; padding: 0 1rem;
+  border: 1.5px solid var(--tinta); border-radius: 999px;
+  color: var(--tinta); background: transparent; text-decoration: none;
+  font: inherit; font-size: var(--pequeno); font-weight: 600; white-space: nowrap;
+  transition-property: background-color, color, transform; transition-duration: var(--rapido); transition-timing-function: var(--saida);
+}
+.botao:hover { background: var(--tinta); color: var(--papel); text-decoration: none; }
+.botao:active { transform: scale(0.97); }
+.botao-principal { background: var(--cobalto); border-color: var(--cobalto); color: #fff; }
+.botao-principal:hover { background: var(--cobalto-escuro); border-color: var(--cobalto-escuro); color: #fff; }
+
+/* Topo */
+.envolve { max-width: var(--largura); margin: 0 auto; padding: 0 var(--margem); }
+.topo { padding-top: clamp(2.5rem, 1.5rem + 4vw, 5rem); }
+.topo-grade { display: grid; gap: 1.5rem 3rem; }
+.mini { margin: 0; }
+.mini svg { display: block; width: 100%; height: auto; max-height: 9rem; }
+.mini figcaption { margin-top: 0.5rem; font-size: 0.8125rem; color: var(--grafite); }
+.cargo { margin: 0 0 0.9rem; font-weight: 600; color: var(--grafite); font-size: var(--pequeno); }
+.topo h1 { font-size: var(--titulo); letter-spacing: -0.04em; max-width: 18ch; margin-bottom: 1rem; }
+.resumo { font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.3125rem); line-height: 1.45; color: var(--tinta); max-width: 46ch; }
+
+.kpis {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.25rem; margin: 2.25rem 0 0; padding: 0; list-style: none;
+  border-top: 1px solid var(--linha);
+}
+.kpi { display: grid; gap: 0.2rem; align-content: start; padding: 1.1rem 0; border-bottom: 1px solid var(--linha); }
+.kpi:last-child { grid-column: 1 / -1; }
+.kpi-nome { font-size: var(--pequeno); font-weight: 600; color: var(--grafite); }
+.kpi-valor { font-size: var(--numero); font-weight: 750; letter-spacing: -0.035em; line-height: 1.05; }
+.kpi-contexto { font-size: var(--pequeno); color: var(--grafite); line-height: 1.4; text-wrap: pretty; max-width: 30ch; }
+.kpi-contexto strong { color: var(--tinta); font-weight: 650; }
+
+.indice { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.indice a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.15rem;
+  color: var(--tinta); font-size: var(--pequeno); font-weight: 600; text-decoration: underline;
+  text-decoration-color: var(--linha); text-underline-offset: 0.3em;
+}
+.indice a:hover { color: var(--cobalto); text-decoration-color: currentColor; }
+
+/* Blocos de pergunta e resposta */
+.bloco {
+  display: grid; gap: 1.25rem 2.5rem;
+  max-width: var(--largura); margin: 0 auto; padding: var(--espaco-bloco) var(--margem) 0;
+}
+.bloco-cabeca h2 { font-size: var(--titulo-bloco); margin-bottom: 0.85rem; }
+.rotulo-pergunta { margin: 0 0 0.5rem; font-size: var(--pequeno); font-weight: 600; color: var(--grafite); }
+.resposta { font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem); line-height: 1.5; max-width: 38ch; text-wrap: pretty; }
+.nota-cabeca { font-size: var(--pequeno); color: var(--grafite); max-width: 40ch; text-wrap: pretty; }
+.bloco-corpo { min-width: 0; }
+
+.cartao {
+  position: relative; background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio);
+  padding: clamp(0.9rem, 0.6rem + 1.2vw, 1.5rem);
+}
+.cartao + .cartao, .cartao + details, .controles + .cartao { margin-top: 1rem; }
+
+/* Controles */
+.controles { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.25rem; margin-bottom: 1rem; }
+.grupo { display: grid; gap: 0.35rem; }
+.grupo-nome { font-size: 0.8125rem; font-weight: 600; color: var(--grafite); }
+.alternar { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--linha); border-radius: 999px; background: var(--cartao); }
+.alternar button {
+  min-height: 44px; padding: 0 0.95rem; border: 0; border-radius: 999px; background: transparent; color: var(--tinta);
+  font: inherit; font-size: var(--pequeno); font-weight: 600; cursor: pointer;
+  transition-property: background-color, color, transform; transition-duration: var(--rapido); transition-timing-function: var(--saida);
+}
+.alternar button:hover { background: rgba(24, 32, 45, 0.07); }
+.alternar button:active { transform: scale(0.97); }
+.alternar button[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
+.campo { display: grid; gap: 0.35rem; }
+.campo label { font-size: 0.8125rem; font-weight: 600; color: var(--grafite); }
+select, input[type="search"] {
+  min-height: 44px; padding: 0 0.75rem; border: 1.5px solid color-mix(in srgb, var(--tinta) 40%, transparent); border-radius: var(--raio);
+  background: #fff; color: var(--tinta); font: inherit; font-size: var(--pequeno);
+}
+select:hover, input[type="search"]:hover { border-color: var(--tinta); }
+.periodo-sel { display: flex; gap: 0.5rem; }
+
+/* Gráficos */
+.grafico { position: relative; outline-offset: 4px; border-radius: 4px; touch-action: pan-y; }
+.grafico svg { display: block; width: 100%; height: auto; overflow: visible; }
+.grafico text { font-family: var(--fonte); fill: var(--grafite); font-size: 12px; }
+.grafico .grade { stroke: var(--linha-fraca); stroke-width: 1; }
+.grafico .base { stroke: rgba(24, 32, 45, 0.35); stroke-width: 1; }
+.dica {
+  position: absolute; top: 0; left: 0; z-index: 5; pointer-events: none;
+  min-width: 9rem; padding: 0.55rem 0.7rem; border-radius: var(--raio);
+  background: var(--tinta); color: var(--papel); font-size: 0.8125rem; line-height: 1.35;
+  box-shadow: 0 6px 18px rgba(24, 32, 45, 0.18);
+  opacity: 0; transform: translateY(4px);
+  transition-property: opacity, transform; transition-duration: 120ms; transition-timing-function: var(--saida);
+}
+.dica.visivel { opacity: 1; transform: none; }
+.dica strong { display: block; font-size: 1rem; font-weight: 700; }
+.dica span { display: block; opacity: 0.82; }
+.leitura {
+  margin: 0.85rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--linha-fraca);
+  font-size: var(--pequeno); color: var(--tinta); min-height: 2.6em; max-width: none;
+}
+.leitura b { font-weight: 700; }
+.ajuda { font-size: 0.8125rem; color: var(--grafite); margin: 0.5rem 0 0; }
+.resumo-periodo { margin: 0 0 0.85rem; font-size: var(--pequeno); color: var(--grafite); max-width: none; }
+.resumo-periodo strong { color: var(--tinta); }
+
+/* Faixas de atraso */
+.faixas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+.faixas li { display: grid; gap: 0.15rem; align-content: start; padding-top: 0.6rem; border-top: 3px solid var(--linha); }
+.faixas li.critica { border-top-color: var(--tinta); }
+.faixa-nota { font-size: var(--numero); font-weight: 750; letter-spacing: -0.035em; line-height: 1; }
+.faixa-nome { font-size: var(--pequeno); font-weight: 650; }
+.faixa-det { font-size: 0.8125rem; color: var(--grafite); line-height: 1.35; }
+.deslizar { display: grid; gap: 0.35rem; margin-top: 1rem; }
+.deslizar label { font-size: 0.8125rem; font-weight: 600; color: var(--grafite); }
+input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--cobalto); margin: 0; }
+
+/* Tabelas */
+.tabela-rolagem { overflow: auto; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--cartao); -webkit-overflow-scrolling: touch; }
+.tabela-rolagem:focus-visible { outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: var(--pequeno); }
+caption { text-align: left; padding: 0.75rem 0.9rem 0.25rem; font-weight: 650; }
+th, td { padding: 0.55rem 0.9rem; text-align: left; border-bottom: 1px solid var(--linha-fraca); white-space: nowrap; }
+thead th {
+  position: sticky; top: 0; z-index: 1; background: var(--cartao);
+  font-size: 0.8125rem; font-weight: 600; color: var(--grafite); border-bottom: 1px solid var(--linha);
+}
+th.n, td.n { text-align: right; }
+tbody tr:hover { background: rgba(24, 32, 45, 0.035); }
+tbody tr.marcada { background: color-mix(in srgb, var(--marca-texto) 32%, transparent); }
+tbody tr:last-child td { border-bottom: 0; }
+.ordenar {
+  display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; cursor: pointer;
+}
+th.n .ordenar { flex-direction: row-reverse; }
+.ordenar:hover { color: var(--tinta); }
+.ordenar svg { width: 10px; height: 10px; opacity: 0.35; }
+.sem-js .ordenar { pointer-events: none; }
+.sem-js .ordenar svg { display: none; }
+th[aria-sort] .ordenar { color: var(--tinta); }
+th[aria-sort] .ordenar svg { opacity: 1; }
+th[aria-sort="ascending"] .ordenar svg { transform: rotate(180deg); }
+.fatia { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.6rem; }
+.fatia-barra { width: 5.5rem; height: 6px; border-radius: 3px; background: var(--linha-fraca); overflow: hidden; }
+.fatia-barra i { display: block; height: 100%; background: var(--cobalto); border-radius: 0 3px 3px 0; }
+.posicao { color: var(--grafite); width: 2.5rem; }
+.busca-linha { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 0.75rem; }
+.busca-linha .campo { flex: 1 1 14rem; max-width: 22rem; }
+.busca-linha input { width: 100%; }
+.contagem { font-size: var(--pequeno); color: var(--grafite); margin: 0.6rem 0 0; }
+.vazio td { white-space: normal; color: var(--grafite); padding: 1.25rem 0.9rem; }
+
+details { margin-top: 1rem; }
+.controles details { margin-top: 0; align-self: end; }
+summary {
+  display: inline-flex; align-items: center; min-height: 44px; cursor: pointer;
+  font-size: var(--pequeno); font-weight: 600; color: var(--cobalto);
+}
+summary:hover { color: var(--cobalto-escuro); text-decoration: underline; }
+details[open] summary { margin-bottom: 0.5rem; }
+
+/* Mapa de estados em quadrados */
+.mapa-e-detalhe { display: grid; gap: 1.25rem; align-items: start; }
+.mapa {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(7, auto);
+  gap: 4px; max-width: 26rem; margin: 0;
+}
+.uf {
+  aspect-ratio: 1; min-width: 0; min-height: 40px; padding: 0; border: 0; border-radius: 4px; cursor: pointer;
+  display: grid; place-content: center; text-align: center; line-height: 1.05;
+  font: inherit; font-size: clamp(0.75rem, 0.65rem + 0.35vw, 0.875rem); font-weight: 700;
+  transition-property: transform; transition-duration: var(--rapido); transition-timing-function: var(--saida);
+}
+.uf small { display: block; font-size: 0.6875rem; font-weight: 500; }
+.uf:hover { transform: translateY(-2px); outline: 2px solid var(--tinta); outline-offset: 0; }
+.uf:active { transform: scale(0.96); }
+.uf[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--cartao), 0 0 0 5px var(--marca-texto), 0 0 0 6px var(--tinta); position: relative; z-index: 1; }
+.legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; margin: 1rem 0 0; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--grafite); }
+.legenda li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.legenda i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; box-shadow: inset 0 0 0 1px rgba(24, 32, 45, 0.15); }
+.detalhe-uf { font-size: var(--pequeno); }
+.detalhe-uf .uf-grande { display: block; font-size: var(--numero); font-weight: 750; letter-spacing: -0.035em; line-height: 1; margin-bottom: 0.35rem; }
+
+/* Barras de composição (ticket e recompra) */
+.composicao + .composicao { margin-top: 1.75rem; }
+.composicao h3 { font-size: 1.0625rem; letter-spacing: -0.01em; margin-bottom: 0.75rem; }
+.barra-comp { display: flex; gap: 2px; height: 2.25rem; border-radius: 4px; overflow: hidden; }
+.barra-comp span { display: block; min-width: 3px; }
+.comp-legenda { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0.75rem 0 0; padding: 0; list-style: none; font-size: var(--pequeno); }
+.comp-legenda li { display: inline-flex; align-items: baseline; gap: 0.45rem; }
+.comp-legenda i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; align-self: center; }
+.comp-legenda b { font-weight: 700; }
+.comp-legenda span { color: var(--grafite); }
+.c1 { background: var(--cobalto); }
+.c2 { background: #7A8BE5; }
+.c3 { background: var(--marca-texto); box-shadow: inset 0 0 0 1px var(--tinta); }
+.c-cinza { background: #B9BFC9; }
+
+/* Imagens de reserva (sem JavaScript) */
+.estatico img { display: block; width: 100%; height: auto; border-radius: var(--raio); border: 1px solid var(--linha); background: #fff; }
+.estatico + .estatico { margin-top: 1rem; }
+
+/* Como foi feito */
+.metodo { margin: 0; display: grid; }
+.metodo > div { display: grid; gap: 0.2rem 2rem; padding: 0.9rem 0; border-top: 1px solid var(--linha); }
+.metodo > div:last-child { border-bottom: 1px solid var(--linha); }
+.metodo dt { font-weight: 700; }
+.metodo dd { margin: 0; color: var(--grafite); text-wrap: pretty; }
+.metodo ul { margin: 0; padding-left: 1.1rem; }
+.acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
+
+.rodape {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem;
+  max-width: calc(var(--largura) - 2 * var(--margem)); width: calc(100% - 2 * var(--margem));
+  margin: var(--espaco-bloco) auto 0; padding: 1.25rem 0 2rem; border-top: 1px solid var(--linha);
+  color: var(--grafite); font-size: 0.8125rem;
+}
+.rodape p { margin: 0; }
+
+@media (max-width: 39.99rem) {
+  .col-opc { display: none; }
+  td.quebra { white-space: normal; min-width: 7.5rem; }
+  th, td { padding-inline: 0.6rem; }
+  .fatia-barra { width: 2.5rem; }
+}
+@media (max-width: 23rem) {
+  .fatia-barra { display: none; }
+}
+@media (max-width: 26rem) {
+  .marca .longo { display: none; }
+  .mapa { max-width: none; gap: 3px; }
+  .faixas { gap: 0.5rem; }
+  .faixa-nota { font-size: 1.625rem; }
+}
+@media (min-width: 40rem) {
+  .kpis { column-gap: 2rem; }
+  .tabela-rolagem { max-height: 32rem; }
+  .metodo > div { grid-template-columns: 11rem 1fr; }
+  .metodo dd { grid-column: 2; }
+  .mapa-e-detalhe { grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); }
+}
+@media (min-width: 64rem) {
+  .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 1.75rem; }
+  .kpi { padding: 1.25rem 0 1.4rem; border-bottom: 0; }
+  .kpi:last-child { grid-column: auto; }
+  .kpis { border-bottom: 1px solid var(--linha); }
+  .bloco { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .topo-grade { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: end; }
+  .mini svg { max-height: 12rem; }
+  .bloco-cabeca { position: sticky; top: 5rem; align-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  .uf:hover { transform: none; }
+}
+@media print {
+  .barra, .controles, .so-js .deslizar, .indice { display: none; }
+  body { background: #fff; }
+}
 </style>
 </head>
 <body>
-<div class="pagina">
-  <header>
-    <div class="rotulo">Projeto de análise de dados</div>
-    <h1>Vendas de um marketplace brasileiro, jan/17 a ago/18</h1>
-    <p class="sub">97.905 pedidos reais e anonimizados da Olist, analisados com SQL e Python</p>
-  </header>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
-  <section class="kpis">
-    <div class="kpi"><div class="valor">R$ 13,4 mi</div><div class="nome">Faturamento em produtos</div></div>
-    <div class="kpi"><div class="valor">97.905</div><div class="nome">Pedidos no período</div></div>
-    <div class="kpi"><div class="valor">R$ 160,19</div><div class="nome">Ticket médio (com frete)</div></div>
-    <div class="kpi alerta"><div class="valor">6,8%</div><div class="nome">Entregas com atraso</div></div>
-    <div class="kpi alerta"><div class="valor">3,0%</div><div class="nome">Clientes que compraram de novo</div></div>
-  </section>
+<header class="barra">
+  <a class="marca" href="https://carvalhoo3.github.io/">
+    <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="16" width="6" height="12" fill="currentColor"/><rect x="13" y="9" width="6" height="19" fill="#F2C230"/><rect x="22" y="4" width="6" height="24" fill="currentColor"/></svg>
+    <span>Luan Carvalho<span class="longo"> <span class="ponto">·</span> portfólio</span></span>
+  </a>
+  <a class="botao" href="https://github.com/CarvalhoO3/analise-vendas-ecommerce">Ver o código</a>
+</header>
 
-  <section class="achados">
-    <h2>O que os dados mostram</h2>
-    <ul>
-      <li>Crescimento: o 1º semestre de 2018 faturou R$ 5,6 mi, 177,9% maior que o 1º semestre de 2017 (R$ 2,0 mi). O melhor mês foi nov/17 (mês da Black Friday), com R$ 1,0 mi.</li>
-      <li>Atraso derruba a nota: pedidos que chegaram no prazo têm nota média 4,28; com 8 dias ou mais de atraso, 1,69. As notas 1 ou 2 sobem de 9,5% para 79,4%. 6,8% dos pedidos entregues e avaliados chegaram atrasados.</li>
-      <li>Concentração e recompra: SP responde por 41,9% dos pedidos e SP, RJ, MG somam 66,5%. Só 3,0% dos 94.707 clientes compraram mais de uma vez.</li>
+<main id="conteudo">
+  <section class="topo envolve" aria-labelledby="titulo">
+    <div class="topo-grade">
+      <div>
+        <p class="cargo">Projeto de análise de dados · SQL, Python e painel</p>
+        <h1 id="titulo">Vendas de um marketplace brasileiro, jan/17 a ago/18</h1>
+        <p class="resumo">97.905 pedidos reais e anonimizados da Olist. Respondi cinco perguntas que um time comercial faria; cada gráfico abaixo dá para filtrar e explorar.</p>
+      </div>
+      <figure class="mini">
+        <svg viewBox="0 0 360 120" aria-hidden="true" focusable="false"><line x1="10" x2="350" y1="110" y2="110" stroke="rgba(24,32,45,.35)"/><path d="M10.0 99.2 L27.9 88.0 L45.8 77.0 L63.7 78.3 L81.6 64.9 L99.5 71.5 L117.4 65.9 L135.3 59.1 L153.2 54.3 L171.1 50.8 L188.9 20.0 L206.8 43.5 L224.7 25.2 L242.6 34.9 L260.5 22.0 L278.4 20.9 L296.3 21.0 L314.2 32.6 L332.1 31.3 L350.0 33.9 L350.0 110 L10 110 Z" fill="#2B45D8" fill-opacity=".08"/><path d="M10.0 99.2 L27.9 88.0 L45.8 77.0 L63.7 78.3 L81.6 64.9 L99.5 71.5 L117.4 65.9 L135.3 59.1 L153.2 54.3 L171.1 50.8 L188.9 20.0 L206.8 43.5 L224.7 25.2 L242.6 34.9 L260.5 22.0 L278.4 20.9 L296.3 21.0 L314.2 32.6 L332.1 31.3 L350.0 33.9" fill="none" stroke="#2B45D8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="188.9" cy="20.0" r="5" fill="#F2C230" stroke="#18202D" stroke-width="1.5"/></svg>
+        <figcaption>Faturamento por mês, jan/17 a ago/18. Pico em nov/17.</figcaption>
+      </figure>
+    </div>
+
+    <ul class="kpis">
+      <li class="kpi">
+        <span class="kpi-nome">Faturamento em produtos</span>
+        <span class="kpi-valor">R$ 13,4 mi</span>
+        <span class="kpi-contexto">Sem frete. O 1º semestre de 2018 foi <strong>177,9% maior</strong> que o de 2017.</span>
+      </li>
+      <li class="kpi">
+        <span class="kpi-nome">Pedidos</span>
+        <span class="kpi-valor">97.905</span>
+        <span class="kpi-contexto">De jan/17 a ago/18, sem os cancelados. Pico em <strong>nov/17</strong>.</span>
+      </li>
+      <li class="kpi">
+        <span class="kpi-nome">Ticket médio</span>
+        <span class="kpi-valor">R$ 160,19</span>
+        <span class="kpi-contexto">O que o cliente paga por pedido. <strong>14,2%</strong> é frete.</span>
+      </li>
+      <li class="kpi">
+        <span class="kpi-nome">Entregas com atraso</span>
+        <span class="kpi-valor">6,8%</span>
+        <span class="kpi-contexto">Com 8 dias ou mais de atraso, a nota média cai de 4,28 para <mark>1,69</mark>.</span>
+      </li>
+      <li class="kpi">
+        <span class="kpi-nome">Compraram de novo</span>
+        <span class="kpi-valor">3,0%</span>
+        <span class="kpi-contexto">Dos <strong>94.707</strong> clientes, quase todos fizeram um pedido só.</span>
+      </li>
     </ul>
+
+    <nav aria-label="Perguntas do painel">
+      <ul class="indice">
+        <li><a href="#vendas">Vendas por mês</a></li>
+        <li><a href="#categorias">Categorias</a></li>
+        <li><a href="#atraso">Atraso e nota</a></li>
+        <li><a href="#estados">Estados</a></li>
+        <li><a href="#clientes">Ticket e recompra</a></li>
+        <li><a href="#metodo">Como foi feito</a></li>
+      </ul>
+    </nav>
   </section>
 
-  <section class="grade">
-    <img class="largo" src="graficos/faturamento_mensal.png" alt="Faturamento mensal">
-    <img src="graficos/atraso_avaliacao.png" alt="Atraso na entrega x nota da avaliação">
-    <img src="graficos/top_categorias.png" alt="Top 10 categorias por faturamento">
-    <img src="graficos/estados.png" alt="Top 10 estados por pedidos">
-    <img src="graficos/recompra.png" alt="Pedidos por cliente">
+  <!-- 1. Vendas por mês -->
+  <section class="bloco" id="vendas" aria-labelledby="t-vendas">
+    <div class="bloco-cabeca">
+      <p class="rotulo-pergunta">Pergunta de negócio</p>
+      <h2 id="t-vendas">A loja está vendendo mais?</h2>
+      <p class="resposta">O 1º semestre de 2018 faturou R$ 5,6 mi, <mark>177,9% maior</mark> que o de 2017 (R$ 2,0 mi). O melhor mês foi nov/17, mês da Black Friday, com R$ 1,0 mi.</p>
+      <p class="nota-cabeca">Faturamento é a soma do preço dos produtos, sem frete. Consulta <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/01_faturamento_mensal.sql">01_faturamento_mensal.sql</a>.</p>
+    </div>
+    <div class="bloco-corpo">
+      <div class="controles so-js">
+        <div class="grupo">
+          <span class="grupo-nome" id="r-medida">Mostrar</span>
+          <div class="alternar" role="group" aria-labelledby="r-medida" id="medida-mensal">
+            <button type="button" data-medida="faturamento" aria-pressed="true">Faturamento</button>
+            <button type="button" data-medida="pedidos" aria-pressed="false">Pedidos</button>
+          </div>
+        </div>
+        <div class="grupo">
+          <span class="grupo-nome" id="r-periodo">Período</span>
+          <div class="alternar" role="group" aria-labelledby="r-periodo" id="atalhos-periodo">
+            <button type="button" data-de="0" data-ate="19" aria-pressed="true">Tudo</button>
+            <button type="button" data-de="0" data-ate="11" aria-pressed="false">2017</button>
+            <button type="button" data-de="12" data-ate="19" aria-pressed="false">2018</button>
+          </div>
+        </div>
+        <details class="escolher-meses">
+          <summary>Escolher os meses</summary>
+          <div class="periodo-sel">
+            <div class="campo"><label for="mes-de">De</label><select id="mes-de"></select></div>
+            <div class="campo"><label for="mes-ate">Até</label><select id="mes-ate"></select></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="cartao so-js">
+        <p class="resumo-periodo" id="resumo-periodo" aria-live="polite"></p>
+        <div class="grafico" id="grafico-mensal" tabindex="0" role="group"
+             aria-label="Gráfico de linha do faturamento mensal. Use as setas para percorrer os meses."
+             aria-describedby="ajuda-mensal"></div>
+        <p class="leitura" id="leitura-mensal"></p>
+        <p class="sr" id="anuncio-mensal" aria-live="polite"></p>
+        <p class="ajuda" id="ajuda-mensal">Passe o mouse ou toque no gráfico. No teclado, use as setas, ou abra a tabela dos meses abaixo.</p>
+      </div>
+
+      <figure class="estatico" style="margin:0">
+        <img src="graficos/faturamento_mensal.png" width="1629" height="610" loading="lazy" decoding="async"
+             alt="Faturamento mensal de jan/17 a ago/18, com pico em nov/17 (R$ 1,0 mi).">
+      </figure>
+
+      <details>
+        <summary>Ver a tabela dos meses</summary>
+        <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Tabela de faturamento e pedidos por mês">
+          <table id="tabela-meses">
+            <thead><tr><th scope="col">Mês</th><th scope="col" class="n">Faturamento</th><th scope="col" class="n">Pedidos</th></tr></thead>
+            <tbody>
+              <tr><td>jan/17</td><td class="n">R$ 120.098</td><td class="n">787</td></tr>
+              <tr><td>fev/17</td><td class="n">R$ 244.959</td><td class="n">1.718</td></tr>
+              <tr><td>mar/17</td><td class="n">R$ 368.341</td><td class="n">2.617</td></tr>
+              <tr><td>abr/17</td><td class="n">R$ 353.843</td><td class="n">2.377</td></tr>
+              <tr><td>mai/17</td><td class="n">R$ 503.159</td><td class="n">3.640</td></tr>
+              <tr><td>jun/17</td><td class="n">R$ 429.917</td><td class="n">3.205</td></tr>
+              <tr><td>jul/17</td><td class="n">R$ 492.287</td><td class="n">3.946</td></tr>
+              <tr><td>ago/17</td><td class="n">R$ 568.246</td><td class="n">4.272</td></tr>
+              <tr><td>set/17</td><td class="n">R$ 621.416</td><td class="n">4.227</td></tr>
+              <tr><td>out/17</td><td class="n">R$ 660.180</td><td class="n">4.547</td></tr>
+              <tr><td>nov/17</td><td class="n">R$ 1.003.862</td><td class="n">7.421</td></tr>
+              <tr><td>dez/17</td><td class="n">R$ 742.184</td><td class="n">5.618</td></tr>
+              <tr><td>jan/18</td><td class="n">R$ 945.456</td><td class="n">7.187</td></tr>
+              <tr><td>fev/18</td><td class="n">R$ 837.895</td><td class="n">6.624</td></tr>
+              <tr><td>mar/18</td><td class="n">R$ 981.051</td><td class="n">7.168</td></tr>
+              <tr><td>abr/18</td><td class="n">R$ 993.593</td><td class="n">6.919</td></tr>
+              <tr><td>mai/18</td><td class="n">R$ 992.872</td><td class="n">6.833</td></tr>
+              <tr><td>jun/18</td><td class="n">R$ 863.266</td><td class="n">6.145</td></tr>
+              <tr><td>jul/18</td><td class="n">R$ 878.044</td><td class="n">6.233</td></tr>
+              <tr><td>ago/18</td><td class="n">R$ 848.860</td><td class="n">6.421</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
   </section>
 
-  <footer>
-    <span>Fonte: Brazilian E-Commerce Public Dataset by Olist (Kaggle), licença CC BY-NC-SA 4.0</span>
-    <span>Luan Carvalho · SQL (SQLite) · Python (pandas, matplotlib)</span>
-  </footer>
-</div>
+  <!-- 2. Categorias -->
+  <section class="bloco" id="categorias" aria-labelledby="t-categorias">
+    <div class="bloco-cabeca">
+      <p class="rotulo-pergunta">Pergunta de negócio</p>
+      <h2 id="t-categorias">Quais categorias trazem mais dinheiro?</h2>
+      <p class="resposta">Beleza saude lidera com <mark>9,3%</mark> do faturamento. As 3 maiores somam 25,9%.</p>
+      <p class="nota-cabeca">Os nomes são os da base, sem acento. Produto sem categoria aparece como "Sem categoria". Consulta <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/03_top_categorias.sql">03_top_categorias.sql</a>.</p>
+    </div>
+    <div class="bloco-corpo">
+      <div class="busca-linha so-js">
+        <div class="campo">
+          <label for="busca-categoria">Buscar categoria</label>
+          <input type="search" id="busca-categoria" placeholder="Ex.: casa, esporte, beleza" autocomplete="off" spellcheck="false">
+        </div>
+        <button type="button" class="botao" id="ver-todas" aria-controls="tabela-categorias">Ver todas as 74</button>
+      </div>
+      <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Ranking de categorias por faturamento">
+        <table id="tabela-categorias">
+          <thead>
+            <tr>
+              <th scope="col" class="posicao col-opc"><span aria-hidden="true">#</span><span class="sr">Posição</span></th>
+              <th scope="col" class="quebra" data-chave="nome"><button type="button" class="ordenar">Categoria <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></th>
+              <th scope="col" class="n" data-chave="faturamento" aria-sort="descending"><button type="button" class="ordenar">Faturamento <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></th>
+              <th scope="col" class="n col-opc" data-chave="pedidos"><button type="button" class="ordenar">Pedidos <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></th>
+              <th scope="col" class="n">Fatia<span class="col-opc"> do faturamento</span></th>
+            </tr>
+          </thead>
+          <tbody>
+              <tr><td class="posicao col-opc">1º</td><td class="quebra">Beleza saude</td><td class="n">R$ 1.251.146</td><td class="n col-opc">8.757</td><td class="n">9,3%</td></tr>
+              <tr><td class="posicao col-opc">2º</td><td class="quebra">Relogios presentes</td><td class="n">R$ 1.194.825</td><td class="n col-opc">5.599</td><td class="n">8,9%</td></tr>
+              <tr><td class="posicao col-opc">3º</td><td class="quebra">Cama mesa banho</td><td class="n">R$ 1.035.485</td><td class="n col-opc">9.394</td><td class="n">7,7%</td></tr>
+              <tr><td class="posicao col-opc">4º</td><td class="quebra">Esporte lazer</td><td class="n">R$ 977.729</td><td class="n col-opc">7.656</td><td class="n">7,3%</td></tr>
+              <tr><td class="posicao col-opc">5º</td><td class="quebra">Informatica acessorios</td><td class="n">R$ 902.923</td><td class="n col-opc">6.636</td><td class="n">6,7%</td></tr>
+              <tr><td class="posicao col-opc">6º</td><td class="quebra">Moveis decoracao</td><td class="n">R$ 721.584</td><td class="n col-opc">6.373</td><td class="n">5,4%</td></tr>
+              <tr><td class="posicao col-opc">7º</td><td class="quebra">Utilidades domesticas</td><td class="n">R$ 625.539</td><td class="n col-opc">5.838</td><td class="n">4,7%</td></tr>
+              <tr><td class="posicao col-opc">8º</td><td class="quebra">Cool stuff</td><td class="n">R$ 619.724</td><td class="n col-opc">3.609</td><td class="n">4,6%</td></tr>
+              <tr><td class="posicao col-opc">9º</td><td class="quebra">Automotivo</td><td class="n">R$ 585.177</td><td class="n col-opc">3.863</td><td class="n">4,4%</td></tr>
+              <tr><td class="posicao col-opc">10º</td><td class="quebra">Ferramentas jardim</td><td class="n">R$ 479.650</td><td class="n col-opc">3.500</td><td class="n">3,6%</td></tr>
+              <tr><td class="posicao col-opc">11º</td><td class="quebra">Brinquedos</td><td class="n">R$ 475.702</td><td class="n col-opc">3.833</td><td class="n">3,5%</td></tr>
+              <tr><td class="posicao col-opc">12º</td><td class="quebra">Bebes</td><td class="n">R$ 408.941</td><td class="n col-opc">2.859</td><td class="n">3,0%</td></tr>
+              <tr><td class="posicao col-opc">13º</td><td class="quebra">Perfumaria</td><td class="n">R$ 391.770</td><td class="n col-opc">3.120</td><td class="n">2,9%</td></tr>
+              <tr><td class="posicao col-opc">14º</td><td class="quebra">Telefonia</td><td class="n">R$ 322.082</td><td class="n col-opc">4.175</td><td class="n">2,4%</td></tr>
+              <tr><td class="posicao col-opc">15º</td><td class="quebra">Moveis escritorio</td><td class="n">R$ 272.280</td><td class="n col-opc">1.266</td><td class="n">2,0%</td></tr>
+              <tr><td class="posicao col-opc">16º</td><td class="quebra">Papelaria</td><td class="n">R$ 229.594</td><td class="n col-opc">2.299</td><td class="n">1,7%</td></tr>
+              <tr><td class="posicao col-opc">17º</td><td class="quebra">Pcs</td><td class="n">R$ 222.963</td><td class="n col-opc">181</td><td class="n">1,7%</td></tr>
+              <tr><td class="posicao col-opc">18º</td><td class="quebra">Pet shop</td><td class="n">R$ 213.077</td><td class="n col-opc">1.702</td><td class="n">1,6%</td></tr>
+              <tr><td class="posicao col-opc">19º</td><td class="quebra">Eletroportateis</td><td class="n">R$ 187.907</td><td class="n col-opc">622</td><td class="n">1,4%</td></tr>
+              <tr><td class="posicao col-opc">20º</td><td class="quebra">Instrumentos musicais</td><td class="n">R$ 187.788</td><td class="n col-opc">620</td><td class="n">1,4%</td></tr>
+              <tr><td class="posicao col-opc">21º</td><td class="quebra">Sem categoria</td><td class="n">R$ 178.507</td><td class="n col-opc">1.435</td><td class="n">1,3%</td></tr>
+              <tr><td class="posicao col-opc">22º</td><td class="quebra">Eletronicos</td><td class="n">R$ 156.972</td><td class="n col-opc">2.542</td><td class="n">1,2%</td></tr>
+              <tr><td class="posicao col-opc">23º</td><td class="quebra">Fashion bolsas e acessorios</td><td class="n">R$ 151.239</td><td class="n col-opc">1.850</td><td class="n">1,1%</td></tr>
+              <tr><td class="posicao col-opc">24º</td><td class="quebra">Consoles games</td><td class="n">R$ 151.045</td><td class="n col-opc">1.044</td><td class="n">1,1%</td></tr>
+              <tr><td class="posicao col-opc">25º</td><td class="quebra">Construcao ferramentas construcao</td><td class="n">R$ 144.550</td><td class="n col-opc">746</td><td class="n">1,1%</td></tr>
+              <tr><td class="posicao col-opc">26º</td><td class="quebra">Malas acessorios</td><td class="n">R$ 140.111</td><td class="n col-opc">1.030</td><td class="n">1,0%</td></tr>
+              <tr><td class="posicao col-opc">27º</td><td class="quebra">Eletrodomesticos 2</td><td class="n">R$ 110.650</td><td class="n col-opc">231</td><td class="n">0,8%</td></tr>
+              <tr><td class="posicao col-opc">28º</td><td class="quebra">Casa construcao</td><td class="n">R$ 83.010</td><td class="n col-opc">489</td><td class="n">0,6%</td></tr>
+              <tr><td class="posicao col-opc">29º</td><td class="quebra">Eletrodomesticos</td><td class="n">R$ 80.001</td><td class="n col-opc">762</td><td class="n">0,6%</td></tr>
+              <tr><td class="posicao col-opc">30º</td><td class="quebra">Agro industria e comercio</td><td class="n">R$ 72.530</td><td class="n col-opc">182</td><td class="n">0,5%</td></tr>
+              <tr><td class="posicao col-opc">31º</td><td class="quebra">Moveis sala</td><td class="n">R$ 68.639</td><td class="n col-opc">420</td><td class="n">0,5%</td></tr>
+              <tr><td class="posicao col-opc">32º</td><td class="quebra">Casa conforto</td><td class="n">R$ 58.572</td><td class="n col-opc">397</td><td class="n">0,4%</td></tr>
+              <tr><td class="posicao col-opc">33º</td><td class="quebra">Telefonia fixa</td><td class="n">R$ 57.119</td><td class="n col-opc">209</td><td class="n">0,4%</td></tr>
+              <tr><td class="posicao col-opc">34º</td><td class="quebra">Climatizacao</td><td class="n">R$ 53.016</td><td class="n col-opc">246</td><td class="n">0,4%</td></tr>
+              <tr><td class="posicao col-opc">35º</td><td class="quebra">Audio</td><td class="n">R$ 50.512</td><td class="n col-opc">347</td><td class="n">0,4%</td></tr>
+              <tr><td class="posicao col-opc">36º</td><td class="quebra">Portateis casa forno e cafe</td><td class="n">R$ 47.446</td><td class="n col-opc">75</td><td class="n">0,4%</td></tr>
+              <tr><td class="posicao col-opc">37º</td><td class="quebra">Moveis cozinha area de servico jantar e jardim</td><td class="n">R$ 45.925</td><td class="n col-opc">245</td><td class="n">0,3%</td></tr>
+              <tr><td class="posicao col-opc">38º</td><td class="quebra">Livros interesse geral</td><td class="n">R$ 45.503</td><td class="n col-opc">504</td><td class="n">0,3%</td></tr>
+              <tr><td class="posicao col-opc">39º</td><td class="quebra">Construcao ferramentas iluminacao</td><td class="n">R$ 40.002</td><td class="n col-opc">243</td><td class="n">0,3%</td></tr>
+              <tr><td class="posicao col-opc">40º</td><td class="quebra">Construcao ferramentas seguranca</td><td class="n">R$ 39.589</td><td class="n col-opc">165</td><td class="n">0,3%</td></tr>
+              <tr><td class="posicao col-opc">41º</td><td class="quebra">Industria comercio e negocios</td><td class="n">R$ 39.310</td><td class="n col-opc">232</td><td class="n">0,3%</td></tr>
+              <tr><td class="posicao col-opc">42º</td><td class="quebra">Alimentos</td><td class="n">R$ 29.164</td><td class="n col-opc">448</td><td class="n">0,2%</td></tr>
+              <tr><td class="posicao col-opc">43º</td><td class="quebra">Market place</td><td class="n">R$ 26.982</td><td class="n col-opc">272</td><td class="n">0,2%</td></tr>
+              <tr><td class="posicao col-opc">44º</td><td class="quebra">Construcao ferramentas jardim</td><td class="n">R$ 25.552</td><td class="n col-opc">192</td><td class="n">0,2%</td></tr>
+              <tr><td class="posicao col-opc">45º</td><td class="quebra">Artes</td><td class="n">R$ 24.168</td><td class="n col-opc">201</td><td class="n">0,2%</td></tr>
+              <tr><td class="posicao col-opc">46º</td><td class="quebra">Fashion calcados</td><td class="n">R$ 23.323</td><td class="n col-opc">237</td><td class="n">0,2%</td></tr>
+              <tr><td class="posicao col-opc">47º</td><td class="quebra">Bebidas</td><td class="n">R$ 22.379</td><td class="n col-opc">296</td><td class="n">0,2%</td></tr>
+              <tr><td class="posicao col-opc">48º</td><td class="quebra">Sinalizacao e seguranca</td><td class="n">R$ 21.509</td><td class="n col-opc">140</td><td class="n">0,2%</td></tr>
+              <tr><td class="posicao col-opc">49º</td><td class="quebra">Moveis quarto</td><td class="n">R$ 20.029</td><td class="n col-opc">95</td><td class="n">0,1%</td></tr>
+              <tr><td class="posicao col-opc">50º</td><td class="quebra">Livros tecnicos</td><td class="n">R$ 18.829</td><td class="n col-opc">259</td><td class="n">0,1%</td></tr>
+              <tr><td class="posicao col-opc">51º</td><td class="quebra">Construcao ferramentas ferramentas</td><td class="n">R$ 15.904</td><td class="n col-opc">97</td><td class="n">0,1%</td></tr>
+              <tr><td class="posicao col-opc">52º</td><td class="quebra">Alimentos bebidas</td><td class="n">R$ 15.119</td><td class="n col-opc">225</td><td class="n">0,1%</td></tr>
+              <tr><td class="posicao col-opc">53º</td><td class="quebra">Fashion roupa masculina</td><td class="n">R$ 10.724</td><td class="n col-opc">110</td><td class="n">0,1%</td></tr>
+              <tr><td class="posicao col-opc">54º</td><td class="quebra">Fashion underwear e moda praia</td><td class="n">R$ 9.542</td><td class="n col-opc">121</td><td class="n">0,1%</td></tr>
+              <tr><td class="posicao col-opc">55º</td><td class="quebra">Artigos de natal</td><td class="n">R$ 8.788</td><td class="n col-opc">127</td><td class="n">0,1%</td></tr>
+              <tr><td class="posicao col-opc">56º</td><td class="quebra">Tablets impressao imagem</td><td class="n">R$ 7.528</td><td class="n col-opc">79</td><td class="n">0,1%</td></tr>
+              <tr><td class="posicao col-opc">57º</td><td class="quebra">Cine foto</td><td class="n">R$ 6.933</td><td class="n col-opc">65</td><td class="n">0,1%</td></tr>
+              <tr><td class="posicao col-opc">58º</td><td class="quebra">Musica</td><td class="n">R$ 6.034</td><td class="n col-opc">38</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">59º</td><td class="quebra">Livros importados</td><td class="n">R$ 4.640</td><td class="n col-opc">53</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">60º</td><td class="quebra">Dvds blu ray</td><td class="n">R$ 4.559</td><td class="n col-opc">57</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">61º</td><td class="quebra">Artigos de festas</td><td class="n">R$ 4.485</td><td class="n col-opc">39</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">62º</td><td class="quebra">Moveis colchao e estofado</td><td class="n">R$ 4.368</td><td class="n col-opc">38</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">63º</td><td class="quebra">Portateis cozinha e preparadores de alimentos</td><td class="n">R$ 3.934</td><td class="n col-opc">13</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">64º</td><td class="quebra">Fashion roupa feminina</td><td class="n">R$ 2.749</td><td class="n col-opc">38</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">65º</td><td class="quebra">Fashion esporte</td><td class="n">R$ 2.120</td><td class="n col-opc">27</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">66º</td><td class="quebra">La cuisine</td><td class="n">R$ 2.055</td><td class="n col-opc">13</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">67º</td><td class="quebra">Artes e artesanato</td><td class="n">R$ 1.814</td><td class="n col-opc">23</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">68º</td><td class="quebra">Fraldas higiene</td><td class="n">R$ 1.404</td><td class="n col-opc">25</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">69º</td><td class="quebra">Pc gamer</td><td class="n">R$ 1.307</td><td class="n col-opc">7</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">70º</td><td class="quebra">Flores</td><td class="n">R$ 1.110</td><td class="n col-opc">29</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">71º</td><td class="quebra">Casa conforto 2</td><td class="n">R$ 760</td><td class="n col-opc">24</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">72º</td><td class="quebra">Cds dvds musicais</td><td class="n">R$ 730</td><td class="n col-opc">12</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">73º</td><td class="quebra">Fashion roupa infanto juvenil</td><td class="n">R$ 570</td><td class="n col-opc">8</td><td class="n">0,0%</td></tr>
+              <tr><td class="posicao col-opc">74º</td><td class="quebra">Seguros e servicos</td><td class="n">R$ 283</td><td class="n col-opc">2</td><td class="n">0,0%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="contagem so-js" id="contagem-categorias" aria-live="polite"></p>
+      <figure class="estatico" style="margin:1rem 0 0">
+        <img src="graficos/top_categorias.png" width="1186" height="730" loading="lazy" decoding="async"
+             alt="Barras com as 10 categorias que mais faturam. Beleza saude lidera com 9,3%.">
+      </figure>
+    </div>
+  </section>
+
+  <!-- 3. Atraso x nota -->
+  <section class="bloco" id="atraso" aria-labelledby="t-atraso">
+    <div class="bloco-cabeca">
+      <p class="rotulo-pergunta">Pergunta de negócio</p>
+      <h2 id="t-atraso">Atrasar a entrega piora a nota do cliente?</h2>
+      <p class="resposta">No prazo, a nota média é 4,28. Com 8 dias ou mais de atraso, cai para <mark>1,69</mark>, e as notas 1 ou 2 vão de 9,5% para 79,4%.</p>
+      <p class="nota-cabeca">Atraso é o dia da entrega menos o dia prometido na compra. Só pedidos entregues e avaliados; quem avaliou duas vezes conta uma vez, pela média. Consultas <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/04_atraso_x_avaliacao.sql">04</a> e <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/07_atraso_por_dia.sql">07</a>.</p>
+    </div>
+    <div class="bloco-corpo">
+      <ul class="faixas">
+        <li><span class="faixa-nota">4,28</span><span class="faixa-nome">No prazo</span><span class="faixa-det">93,2% dos pedidos · 9,5% deram nota 1 ou 2</span></li>
+        <li><span class="faixa-nota">2,70</span><span class="faixa-nome">Atraso de 1 a 7 dias</span><span class="faixa-det">3,8% dos pedidos · 49,9% deram nota 1 ou 2</span></li>
+        <li class="critica"><span class="faixa-nota">1,69</span><span class="faixa-nome">Atraso de 8 dias ou mais</span><span class="faixa-det">3,0% dos pedidos · 79,4% deram nota 1 ou 2</span></li>
+      </ul>
+
+      <div class="controles so-js">
+        <div class="grupo">
+          <span class="grupo-nome" id="r-medida-atraso">Mostrar por dia de atraso</span>
+          <div class="alternar" role="group" aria-labelledby="r-medida-atraso" id="medida-atraso">
+            <button type="button" data-medida="nota" aria-pressed="true">Nota média</button>
+            <button type="button" data-medida="ruins" aria-pressed="false">Notas 1 ou 2</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cartao so-js">
+        <div class="grafico" id="grafico-atraso" role="img" aria-label="Gráfico de barras da nota por dia de atraso. Use o controle deslizante abaixo para ler cada dia."></div>
+        <div class="deslizar">
+          <label for="dia-atraso">Dias de atraso: <span id="dia-atraso-texto"></span></label>
+          <input type="range" id="dia-atraso" min="0" max="21" step="1" value="8">
+        </div>
+        <p class="leitura" id="leitura-atraso"></p>
+        <p class="ajuda">Barras claras: dias com menos de 100 pedidos, leia com cuidado.</p>
+        <p class="sr" id="anuncio-atraso" aria-live="polite"></p>
+      </div>
+
+      <figure class="estatico" style="margin:0">
+        <img src="graficos/atraso_avaliacao.png" width="1179" height="731" loading="lazy" decoding="async"
+             alt="Nota média por faixa de atraso: no prazo 4,28, com 8 dias ou mais 1,69.">
+      </figure>
+    </div>
+  </section>
+
+  <!-- 4. Estados -->
+  <section class="bloco" id="estados" aria-labelledby="t-estados">
+    <div class="bloco-cabeca">
+      <p class="rotulo-pergunta">Pergunta de negócio</p>
+      <h2 id="t-estados">De onde vêm os pedidos?</h2>
+      <p class="resposta">SP sozinho faz <mark>41,9%</mark> dos pedidos, e SP, RJ e MG somam 66,5%.</p>
+      <p class="nota-cabeca">Estado do cliente que comprou. Ticket médio com frete. Consulta <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/05_estados.sql">05_estados.sql</a>.</p>
+    </div>
+    <div class="bloco-corpo">
+      <div class="controles so-js">
+        <div class="grupo">
+          <span class="grupo-nome" id="r-medida-estado">Cor do mapa</span>
+          <div class="alternar" role="group" aria-labelledby="r-medida-estado" id="medida-estado">
+            <button type="button" data-medida="pct" aria-pressed="true">Fatia dos pedidos</button>
+            <button type="button" data-medida="ticket" aria-pressed="false">Ticket médio</button>
+          </div>
+        </div>
+      </div>
+      <div class="cartao so-js">
+        <div class="mapa-e-detalhe">
+          <div>
+            <div class="mapa" id="mapa" role="group" aria-label="Mapa do Brasil em quadrados, um por estado. Use as setas para trocar de estado."></div>
+            <ul class="legenda" id="legenda-mapa" aria-label="Legenda das cores"></ul>
+          </div>
+          <div class="detalhe-uf" id="detalhe-uf" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Ranking dos estados" style="margin-top:1rem">
+        <table id="tabela-estados">
+          <thead>
+            <tr>
+              <th scope="col" class="posicao col-opc"><span aria-hidden="true">#</span><span class="sr">Posição</span></th>
+              <th scope="col" data-chave="uf"><button type="button" class="ordenar">Estado <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></th>
+              <th scope="col" class="n" data-chave="pedidos" aria-sort="descending"><button type="button" class="ordenar">Pedidos <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></th>
+              <th scope="col" class="n" data-chave="pct"><button type="button" class="ordenar">Fatia <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></th>
+              <th scope="col" class="n" data-chave="ticket"><button type="button" class="ordenar">Ticket médio <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></th>
+            </tr>
+          </thead>
+          <tbody>
+              <tr><td class="posicao col-opc">1º</td><td>SP</td><td class="n">41.021</td><td class="n">41,9%</td><td class="n">R$ 142,93</td></tr>
+              <tr><td class="posicao col-opc">2º</td><td>RJ</td><td class="n">12.654</td><td class="n">12,9%</td><td class="n">R$ 166,39</td></tr>
+              <tr><td class="posicao col-opc">3º</td><td>MG</td><td class="n">11.457</td><td class="n">11,7%</td><td class="n">R$ 160,40</td></tr>
+              <tr><td class="posicao col-opc">4º</td><td>RS</td><td class="n">5.395</td><td class="n">5,5%</td><td class="n">R$ 161,93</td></tr>
+              <tr><td class="posicao col-opc">5º</td><td>PR</td><td class="n">4.962</td><td class="n">5,1%</td><td class="n">R$ 159,55</td></tr>
+              <tr><td class="posicao col-opc">6º</td><td>SC</td><td class="n">3.590</td><td class="n">3,7%</td><td class="n">R$ 168,67</td></tr>
+              <tr><td class="posicao col-opc">7º</td><td>BA</td><td class="n">3.340</td><td class="n">3,4%</td><td class="n">R$ 181,41</td></tr>
+              <tr><td class="posicao col-opc">8º</td><td>DF</td><td class="n">2.114</td><td class="n">2,2%</td><td class="n">R$ 165,62</td></tr>
+              <tr><td class="posicao col-opc">9º</td><td>ES</td><td class="n">2.014</td><td class="n">2,1%</td><td class="n">R$ 159,89</td></tr>
+              <tr><td class="posicao col-opc">10º</td><td>GO</td><td class="n">1.990</td><td class="n">2,0%</td><td class="n">R$ 170,55</td></tr>
+              <tr><td class="posicao col-opc">11º</td><td>PE</td><td class="n">1.636</td><td class="n">1,7%</td><td class="n">R$ 195,19</td></tr>
+              <tr><td class="posicao col-opc">12º</td><td>CE</td><td class="n">1.316</td><td class="n">1,3%</td><td class="n">R$ 207,12</td></tr>
+              <tr><td class="posicao col-opc">13º</td><td>PA</td><td class="n">965</td><td class="n">1,0%</td><td class="n">R$ 224,04</td></tr>
+              <tr><td class="posicao col-opc">14º</td><td>MT</td><td class="n">900</td><td class="n">0,9%</td><td class="n">R$ 206,11</td></tr>
+              <tr><td class="posicao col-opc">15º</td><td>MA</td><td class="n">732</td><td class="n">0,7%</td><td class="n">R$ 204,49</td></tr>
+              <tr><td class="posicao col-opc">16º</td><td>MS</td><td class="n">708</td><td class="n">0,7%</td><td class="n">R$ 191,91</td></tr>
+              <tr><td class="posicao col-opc">17º</td><td>PB</td><td class="n">530</td><td class="n">0,5%</td><td class="n">R$ 265,00</td></tr>
+              <tr><td class="posicao col-opc">18º</td><td>PI</td><td class="n">489</td><td class="n">0,5%</td><td class="n">R$ 219,88</td></tr>
+              <tr><td class="posicao col-opc">19º</td><td>RN</td><td class="n">478</td><td class="n">0,5%</td><td class="n">R$ 211,33</td></tr>
+              <tr><td class="posicao col-opc">20º</td><td>AL</td><td class="n">409</td><td class="n">0,4%</td><td class="n">R$ 234,96</td></tr>
+              <tr><td class="posicao col-opc">21º</td><td>SE</td><td class="n">342</td><td class="n">0,3%</td><td class="n">R$ 212,53</td></tr>
+              <tr><td class="posicao col-opc">22º</td><td>TO</td><td class="n">278</td><td class="n">0,3%</td><td class="n">R$ 219,80</td></tr>
+              <tr><td class="posicao col-opc">23º</td><td>RO</td><td class="n">246</td><td class="n">0,3%</td><td class="n">R$ 233,43</td></tr>
+              <tr><td class="posicao col-opc">24º</td><td>AM</td><td class="n">147</td><td class="n">0,2%</td><td class="n">R$ 189,36</td></tr>
+              <tr><td class="posicao col-opc">25º</td><td>AC</td><td class="n">81</td><td class="n">0,1%</td><td class="n">R$ 242,84</td></tr>
+              <tr><td class="posicao col-opc">26º</td><td>AP</td><td class="n">68</td><td class="n">0,1%</td><td class="n">R$ 239,16</td></tr>
+              <tr><td class="posicao col-opc">27º</td><td>RR</td><td class="n">43</td><td class="n">0,0%</td><td class="n">R$ 226,60</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure class="estatico" style="margin:1rem 0 0">
+        <img src="graficos/estados.png" width="1181" height="730" loading="lazy" decoding="async"
+             alt="Barras com os 10 estados com mais pedidos. SP tem 41,9%.">
+      </figure>
+    </div>
+  </section>
+
+  <!-- 5. Ticket e recompra -->
+  <section class="bloco" id="clientes" aria-labelledby="t-clientes">
+    <div class="bloco-cabeca">
+      <p class="rotulo-pergunta">Pergunta de negócio</p>
+      <h2 id="t-clientes">Quanto o cliente gasta, e ele volta?</h2>
+      <p class="resposta">O pedido médio sai por R$ 160,19, e 14,2% disso é frete. Só <mark>3,0%</mark> dos 94.707 clientes compraram mais de uma vez.</p>
+      <p class="nota-cabeca">Cada pedido gera um código de cliente novo na base; para a recompra usei o código único da pessoa. Consultas <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/02_ticket_medio.sql">02</a> e <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/06_recompra.sql">06</a>.</p>
+    </div>
+    <div class="bloco-corpo">
+      <div class="cartao">
+        <div class="composicao">
+          <h3>Do que é feito o ticket médio de R$ 160,19</h3>
+          <div class="barra-comp" aria-hidden="true"><span class="c1" style="flex:137.37"></span><span class="c2" style="flex:22.82"></span></div>
+          <ul class="comp-legenda">
+            <li><i class="c1" aria-hidden="true"></i><b>R$ 137,37</b> <span>produtos</span></li>
+            <li><i class="c2" aria-hidden="true"></i><b>R$ 22,82</b> <span>frete (14,2% do valor pago)</span></li>
+          </ul>
+        </div>
+        <div class="composicao">
+          <h3>Quantos pedidos cada um dos 94.707 clientes fez</h3>
+          <div class="barra-comp" aria-hidden="true"><span class="c-cinza" style="flex:96.96"></span><span class="c2" style="flex:2.79"></span><span class="c3" style="flex:0.25"></span></div>
+          <ul class="comp-legenda"><li><i class="c-cinza" aria-hidden="true"></i><b>96,96%</b> <span>1 pedido (91.832 clientes)</span></li><li><i class="c2" aria-hidden="true"></i><b>2,79%</b> <span>2 pedidos (2.640 clientes)</span></li><li><i class="c3" aria-hidden="true"></i><b>0,25%</b> <span>3 pedidos ou mais (235 clientes)</span></li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Como foi feito -->
+  <section class="bloco" id="metodo" aria-labelledby="t-metodo">
+    <div class="bloco-cabeca">
+      <h2 id="t-metodo">Como foi feito</h2>
+      <p class="nota-cabeca">Tudo nesta página é gerado pelo script <code>analise.py</code> a partir das consultas SQL. Nenhum número foi digitado à mão.</p>
+    </div>
+    <div class="bloco-corpo">
+      <dl class="metodo">
+        <div><dt>Fonte</dt><dd><a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce">Brazilian E-Commerce Public Dataset by Olist</a>, publicado pela Olist no Kaggle: pedidos reais e anonimizados.</dd></div>
+        <div><dt>Licença</dt><dd><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>: uso com crédito, sem fins comerciais.</dd></div>
+        <div><dt>Período</dt><dd>jan/17 a ago/18, só meses completos. 2016 tem poucos pedidos e set/out de 2018 estão cortados na base.</dd></div>
+        <div><dt>Filtro</dt><dd>Pedidos cancelados ou indisponíveis ficam de fora.</dd></div>
+        <div><dt>Cuidados nas contas</dt><dd><ul>
+          <li>Um pedido pode ter vários itens: somo os itens antes de tirar o ticket médio.</li>
+          <li>Alguns pedidos têm mais de uma avaliação: uso a média por pedido.</li>
+          <li>Na recompra, conto pessoas pelo <code>customer_unique_id</code>, não pelo código do pedido.</li>
+        </ul></dd></div>
+        <div><dt>Ferramentas</dt><dd>SQL (SQLite), Python (pandas, matplotlib), HTML, CSS e JavaScript sem bibliotecas.</dd></div>
+      </dl>
+      <div class="acoes">
+        <a class="botao botao-principal" href="https://github.com/CarvalhoO3/analise-vendas-ecommerce">Ver o código no GitHub</a>
+        <a class="botao" href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/tree/main/sql">Ver as consultas SQL</a>
+        <a class="botao" href="https://carvalhoo3.github.io/">Voltar ao portfólio</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <p>Fonte: Brazilian E-Commerce Public Dataset by Olist (Kaggle), licença CC BY-NC-SA 4.0.</p>
+  <p>Luan Carvalho · SQL (SQLite) · Python (pandas, matplotlib)</p>
+</footer>
+
+<script type="application/json" id="dados">{"mensal":[{"rotulo":"jan/17","pedidos":787,"faturamento":120098.27},{"rotulo":"fev/17","pedidos":1718,"faturamento":244959.35},{"rotulo":"mar/17","pedidos":2617,"faturamento":368341.32},{"rotulo":"abr/17","pedidos":2377,"faturamento":353842.98},{"rotulo":"mai/17","pedidos":3640,"faturamento":503159.19},{"rotulo":"jun/17","pedidos":3205,"faturamento":429916.61},{"rotulo":"jul/17","pedidos":3946,"faturamento":492287.3},{"rotulo":"ago/17","pedidos":4272,"faturamento":568245.79},{"rotulo":"set/17","pedidos":4227,"faturamento":621415.91},{"rotulo":"out/17","pedidos":4547,"faturamento":660179.62},{"rotulo":"nov/17","pedidos":7421,"faturamento":1003862.14},{"rotulo":"dez/17","pedidos":5618,"faturamento":742183.79},{"rotulo":"jan/18","pedidos":7187,"faturamento":945456.29},{"rotulo":"fev/18","pedidos":6624,"faturamento":837895.43},{"rotulo":"mar/18","pedidos":7168,"faturamento":981051.06},{"rotulo":"abr/18","pedidos":6919,"faturamento":993592.98},{"rotulo":"mai/18","pedidos":6833,"faturamento":992871.75},{"rotulo":"jun/18","pedidos":6145,"faturamento":863265.53},{"rotulo":"jul/18","pedidos":6233,"faturamento":878044.27},{"rotulo":"ago/18","pedidos":6421,"faturamento":848860.1}],"categorias":[{"posicao":1,"nome":"Beleza saude","pedidos":8757,"faturamento":1251145.54,"pct":9.3},{"posicao":2,"nome":"Relogios presentes","pedidos":5599,"faturamento":1194824.97,"pct":8.9},{"posicao":3,"nome":"Cama mesa banho","pedidos":9394,"faturamento":1035485.07,"pct":7.7},{"posicao":4,"nome":"Esporte lazer","pedidos":7656,"faturamento":977728.77,"pct":7.3},{"posicao":5,"nome":"Informatica acessorios","pedidos":6636,"faturamento":902922.7,"pct":6.7},{"posicao":6,"nome":"Moveis decoracao","pedidos":6373,"faturamento":721584.27,"pct":5.4},{"posicao":7,"nome":"Utilidades domesticas","pedidos":5838,"faturamento":625538.73,"pct":4.7},{"posicao":8,"nome":"Cool stuff","pedidos":3609,"faturamento":619724.39,"pct":4.6},{"posicao":9,"nome":"Automotivo","pedidos":3863,"faturamento":585177.48,"pct":4.4},{"posicao":10,"nome":"Ferramentas jardim","pedidos":3500,"faturamento":479650.06,"pct":3.6},{"posicao":11,"nome":"Brinquedos","pedidos":3833,"faturamento":475702.04,"pct":3.5},{"posicao":12,"nome":"Bebes","pedidos":2859,"faturamento":408941.03,"pct":3.0},{"posicao":13,"nome":"Perfumaria","pedidos":3120,"faturamento":391770.21,"pct":2.9},{"posicao":14,"nome":"Telefonia","pedidos":4175,"faturamento":322082.46,"pct":2.4},{"posicao":15,"nome":"Moveis escritorio","pedidos":1266,"faturamento":272279.82,"pct":2.0},{"posicao":16,"nome":"Papelaria","pedidos":2299,"faturamento":229593.84,"pct":1.7},{"posicao":17,"nome":"Pcs","pedidos":181,"faturamento":222963.13,"pct":1.7},{"posicao":18,"nome":"Pet shop","pedidos":1702,"faturamento":213076.95,"pct":1.6},{"posicao":19,"nome":"Eletroportateis","pedidos":622,"faturamento":187907.26,"pct":1.4},{"posicao":20,"nome":"Instrumentos musicais","pedidos":620,"faturamento":187788.44,"pct":1.4},{"posicao":21,"nome":"Sem categoria","pedidos":1435,"faturamento":178506.66,"pct":1.3},{"posicao":22,"nome":"Eletronicos","pedidos":2542,"faturamento":156971.55,"pct":1.2},{"posicao":23,"nome":"Fashion bolsas e acessorios","pedidos":1850,"faturamento":151238.55,"pct":1.1},{"posicao":24,"nome":"Consoles games","pedidos":1044,"faturamento":151045.01,"pct":1.1},{"posicao":25,"nome":"Construcao ferramentas construcao","pedidos":746,"faturamento":144550.19,"pct":1.1},{"posicao":26,"nome":"Malas acessorios","pedidos":1030,"faturamento":140111.38,"pct":1.0},{"posicao":27,"nome":"Eletrodomesticos 2","pedidos":231,"faturamento":110649.74,"pct":0.8},{"posicao":28,"nome":"Casa construcao","pedidos":489,"faturamento":83010.12,"pct":0.6},{"posicao":29,"nome":"Eletrodomesticos","pedidos":762,"faturamento":80001.24,"pct":0.6},{"posicao":30,"nome":"Agro industria e comercio","pedidos":182,"faturamento":72530.47,"pct":0.5},{"posicao":31,"nome":"Moveis sala","pedidos":420,"faturamento":68638.56,"pct":0.5},{"posicao":32,"nome":"Casa conforto","pedidos":397,"faturamento":58572.04,"pct":0.4},{"posicao":33,"nome":"Telefonia fixa","pedidos":209,"faturamento":57119.33,"pct":0.4},{"posicao":34,"nome":"Climatizacao","pedidos":246,"faturamento":53016.07,"pct":0.4},{"posicao":35,"nome":"Audio","pedidos":347,"faturamento":50511.61,"pct":0.4},{"posicao":36,"nome":"Portateis casa forno e cafe","pedidos":75,"faturamento":47445.71,"pct":0.4},{"posicao":37,"nome":"Moveis cozinha area de servico jantar e jardim","pedidos":245,"faturamento":45925.37,"pct":0.3},{"posicao":38,"nome":"Livros interesse geral","pedidos":504,"faturamento":45502.79,"pct":0.3},{"posicao":39,"nome":"Construcao ferramentas iluminacao","pedidos":243,"faturamento":40002.0,"pct":0.3},{"posicao":40,"nome":"Construcao ferramentas seguranca","pedidos":165,"faturamento":39589.02,"pct":0.3},{"posicao":41,"nome":"Industria comercio e negocios","pedidos":232,"faturamento":39310.01,"pct":0.3},{"posicao":42,"nome":"Alimentos","pedidos":448,"faturamento":29163.61,"pct":0.2},{"posicao":43,"nome":"Market place","pedidos":272,"faturamento":26982.28,"pct":0.2},{"posicao":44,"nome":"Construcao ferramentas jardim","pedidos":192,"faturamento":25552.18,"pct":0.2},{"posicao":45,"nome":"Artes","pedidos":201,"faturamento":24167.64,"pct":0.2},{"posicao":46,"nome":"Fashion calcados","pedidos":237,"faturamento":23322.89,"pct":0.2},{"posicao":47,"nome":"Bebidas","pedidos":296,"faturamento":22378.71,"pct":0.2},{"posicao":48,"nome":"Sinalizacao e seguranca","pedidos":140,"faturamento":21509.23,"pct":0.2},{"posicao":49,"nome":"Moveis quarto","pedidos":95,"faturamento":20028.78,"pct":0.1},{"posicao":50,"nome":"Livros tecnicos","pedidos":259,"faturamento":18829.06,"pct":0.1},{"posicao":51,"nome":"Construcao ferramentas ferramentas","pedidos":97,"faturamento":15903.95,"pct":0.1},{"posicao":52,"nome":"Alimentos bebidas","pedidos":225,"faturamento":15119.48,"pct":0.1},{"posicao":53,"nome":"Fashion roupa masculina","pedidos":110,"faturamento":10723.92,"pct":0.1},{"posicao":54,"nome":"Fashion underwear e moda praia","pedidos":121,"faturamento":9541.55,"pct":0.1},{"posicao":55,"nome":"Artigos de natal","pedidos":127,"faturamento":8787.83,"pct":0.1},{"posicao":56,"nome":"Tablets impressao imagem","pedidos":79,"faturamento":7528.41,"pct":0.1},{"posicao":57,"nome":"Cine foto","pedidos":65,"faturamento":6933.46,"pct":0.1},{"posicao":58,"nome":"Musica","pedidos":38,"faturamento":6034.35,"pct":0.0},{"posicao":59,"nome":"Livros importados","pedidos":53,"faturamento":4639.85,"pct":0.0},{"posicao":60,"nome":"Dvds blu ray","pedidos":57,"faturamento":4559.49,"pct":0.0},{"posicao":61,"nome":"Artigos de festas","pedidos":39,"faturamento":4485.18,"pct":0.0},{"posicao":62,"nome":"Moveis colchao e estofado","pedidos":38,"faturamento":4368.08,"pct":0.0},{"posicao":63,"nome":"Portateis cozinha e preparadores de alimentos","pedidos":13,"faturamento":3933.63,"pct":0.0},{"posicao":64,"nome":"Fashion roupa feminina","pedidos":38,"faturamento":2748.74,"pct":0.0},{"posicao":65,"nome":"Fashion esporte","pedidos":27,"faturamento":2119.51,"pct":0.0},{"posicao":66,"nome":"La cuisine","pedidos":13,"faturamento":2054.99,"pct":0.0},{"posicao":67,"nome":"Artes e artesanato","pedidos":23,"faturamento":1814.01,"pct":0.0},{"posicao":68,"nome":"Fraldas higiene","pedidos":25,"faturamento":1403.89,"pct":0.0},{"posicao":69,"nome":"Pc gamer","pedidos":7,"faturamento":1306.95,"pct":0.0},{"posicao":70,"nome":"Flores","pedidos":29,"faturamento":1110.04,"pct":0.0},{"posicao":71,"nome":"Casa conforto 2","pedidos":24,"faturamento":760.27,"pct":0.0},{"posicao":72,"nome":"Cds dvds musicais","pedidos":12,"faturamento":730.0,"pct":0.0},{"posicao":73,"nome":"Fashion roupa infanto juvenil","pedidos":8,"faturamento":569.85,"pct":0.0},{"posicao":74,"nome":"Seguros e servicos","pedidos":2,"faturamento":283.29,"pct":0.0}],"dias":[{"dias":0,"pedidos":89672,"nota":4.28,"ruins":9.5},{"dias":1,"pedidos":824,"nota":3.73,"ruins":19.9},{"dias":2,"pedidos":545,"nota":3.16,"ruins":34.9},{"dias":3,"pedidos":500,"nota":2.68,"ruins":50.6},{"dias":4,"pedidos":453,"nota":2.47,"ruins":56.7},{"dias":5,"pedidos":447,"nota":2.16,"ruins":65.5},{"dias":6,"pedidos":419,"nota":1.81,"ruins":76.6},{"dias":7,"pedidos":483,"nota":1.91,"ruins":73.3},{"dias":8,"pedidos":336,"nota":1.71,"ruins":78.6},{"dias":9,"pedidos":227,"nota":1.64,"ruins":81.5},{"dias":10,"pedidos":207,"nota":1.58,"ruins":82.6},{"dias":11,"pedidos":181,"nota":1.72,"ruins":79.6},{"dias":12,"pedidos":160,"nota":1.69,"ruins":80.0},{"dias":13,"pedidos":196,"nota":1.71,"ruins":79.1},{"dias":14,"pedidos":171,"nota":1.6,"ruins":81.9},{"dias":15,"pedidos":159,"nota":1.72,"ruins":78.6},{"dias":16,"pedidos":98,"nota":1.68,"ruins":79.6},{"dias":17,"pedidos":89,"nota":1.67,"ruins":77.5},{"dias":18,"pedidos":76,"nota":1.7,"ruins":78.9},{"dias":19,"pedidos":77,"nota":1.53,"ruins":85.7},{"dias":20,"pedidos":89,"nota":1.66,"ruins":83.1},{"dias":21,"pedidos":794,"nota":1.76,"ruins":77.0}],"estados":[{"uf":"SP","pedidos":41021,"pct":41.9,"ticket":142.93},{"uf":"RJ","pedidos":12654,"pct":12.9,"ticket":166.39},{"uf":"MG","pedidos":11457,"pct":11.7,"ticket":160.4},{"uf":"RS","pedidos":5395,"pct":5.5,"ticket":161.93},{"uf":"PR","pedidos":4962,"pct":5.1,"ticket":159.55},{"uf":"SC","pedidos":3590,"pct":3.7,"ticket":168.67},{"uf":"BA","pedidos":3340,"pct":3.4,"ticket":181.41},{"uf":"DF","pedidos":2114,"pct":2.2,"ticket":165.62},{"uf":"ES","pedidos":2014,"pct":2.1,"ticket":159.89},{"uf":"GO","pedidos":1990,"pct":2.0,"ticket":170.55},{"uf":"PE","pedidos":1636,"pct":1.7,"ticket":195.19},{"uf":"CE","pedidos":1316,"pct":1.3,"ticket":207.12},{"uf":"PA","pedidos":965,"pct":1.0,"ticket":224.04},{"uf":"MT","pedidos":900,"pct":0.9,"ticket":206.11},{"uf":"MA","pedidos":732,"pct":0.7,"ticket":204.49},{"uf":"MS","pedidos":708,"pct":0.7,"ticket":191.91},{"uf":"PB","pedidos":530,"pct":0.5,"ticket":265.0},{"uf":"PI","pedidos":489,"pct":0.5,"ticket":219.88},{"uf":"RN","pedidos":478,"pct":0.5,"ticket":211.33},{"uf":"AL","pedidos":409,"pct":0.4,"ticket":234.96},{"uf":"SE","pedidos":342,"pct":0.3,"ticket":212.53},{"uf":"TO","pedidos":278,"pct":0.3,"ticket":219.8},{"uf":"RO","pedidos":246,"pct":0.3,"ticket":233.43},{"uf":"AM","pedidos":147,"pct":0.2,"ticket":189.36},{"uf":"AC","pedidos":81,"pct":0.1,"ticket":242.84},{"uf":"AP","pedidos":68,"pct":0.1,"ticket":239.16},{"uf":"RR","pedidos":43,"pct":0.0,"ticket":226.6}]}</script>
+<script>
+(function () {
+  'use strict';
+  var D = JSON.parse(document.getElementById('dados').textContent);
+  var NS = 'http://www.w3.org/2000/svg';
+  var COBALTO = '#2B45D8', MARCA = '#F2C230', TINTA = '#18202D';
+
+  // ---------- formatação em português ----------
+  function br(v, c) { return v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); }
+  function reais(v, c) { return 'R$ ' + br(v, c === undefined ? 2 : c); }
+  function curto(v) { return v >= 1e6 ? 'R$ ' + br(v / 1e6, 1) + ' mi' : 'R$ ' + br(v / 1e3, 0) + ' mil'; }
+  function inteiro(v) { return br(v, 0); }
+  function semAcento(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+
+  function el(tag, atributos, texto) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in atributos) e.setAttribute(k, atributos[k]);
+    if (texto !== undefined) e.textContent = texto;
+    return e;
+  }
+  function passoBonito(max, n) {
+    var bruto = max / n, pot = Math.pow(10, Math.floor(Math.log10(bruto))), r = bruto / pot;
+    return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * pot;
+  }
+  function aoRedimensionar(alvo, fn) {
+    var largura = 0;
+    new ResizeObserver(function (e) {
+      var w = Math.round(e[0].contentRect.width);
+      if (w && w !== largura) { largura = w; fn(); }
+    }).observe(alvo);
+  }
+  function botoesAlternar(grupo, aoEscolher) {
+    grupo.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button');
+      if (!b) return;
+      grupo.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      aoEscolher(b);
+    });
+  }
+
+  // ---------- 1. Vendas por mês ----------
+  (function () {
+    var M = D.mensal, caixa = document.getElementById('grafico-mensal');
+    var leitura = document.getElementById('leitura-mensal'), resumo = document.getElementById('resumo-periodo');
+    var anuncio = document.getElementById('anuncio-mensal');
+    var de = document.getElementById('mes-de'), ate = document.getElementById('mes-ate');
+    var atalhos = document.getElementById('atalhos-periodo');
+    var estado = { medida: 'faturamento', ini: 0, fim: M.length - 1, foco: null };
+    var dica = document.createElement('div');
+    dica.className = 'dica'; dica.setAttribute('aria-hidden', 'true');
+
+    M.forEach(function (m, i) {
+      de.add(new Option(m.rotulo, i)); ate.add(new Option(m.rotulo, i));
+    });
+
+    function valorTexto(m, medida) {
+      return medida === 'faturamento' ? reais(m.faturamento, 0) + ' em produtos' : inteiro(m.pedidos) + ' pedidos';
+    }
+
+    function atualizarResumo() {
+      var parte = M.slice(estado.ini, estado.fim + 1);
+      var fat = 0, ped = 0;
+      parte.forEach(function (m) { fat += m.faturamento; ped += m.pedidos; });
+      var nome = parte.length === 1 ? parte[0].rotulo : parte[0].rotulo + ' a ' + parte[parte.length - 1].rotulo;
+      var texto = '<strong>' + nome + ':</strong> ' + curto(fat) + ' em produtos e ' + inteiro(ped) + ' pedidos';
+      if (parte.length > 1) texto += ', média de ' + curto(fat / parte.length) + ' por mês';
+      // compara com os mesmos meses do ano anterior, quando a base tem esses meses
+      if (estado.ini >= 12) {
+        var antes = M.slice(estado.ini - 12, estado.fim - 11), fatAntes = 0;
+        antes.forEach(function (m) { fatAntes += m.faturamento; });
+        var v = 100 * (fat / fatAntes - 1);
+        texto += '. Nos mesmos meses de um ano antes: ' + curto(fatAntes) + ' (' + (v >= 0 ? '+' : '') + br(v, 1) + '%)';
+      }
+      resumo.innerHTML = texto + '.';
+      document.querySelectorAll('#tabela-meses tbody tr').forEach(function (tr, i) {
+        tr.hidden = i < estado.ini || i > estado.fim;
+      });
+      atalhos.querySelectorAll('button').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(+b.dataset.de === estado.ini && +b.dataset.ate === estado.fim));
+      });
+      de.value = estado.ini; ate.value = estado.fim;
+    }
+
+    function desenhar() {
+      var parte = M.slice(estado.ini, estado.fim + 1), n = parte.length;
+      var W = caixa.clientWidth || 600, estreito = W < 560;
+      var H = estreito ? 250 : 320;
+      var m = { t: 28, r: 16, b: 30, l: estreito ? 76 : 80 };
+      var iw = W - m.l - m.r, ih = H - m.t - m.b;
+      var med = estado.medida, max = 0;
+      parte.forEach(function (d) { max = Math.max(max, d[med]); });
+      var passo = passoBonito(max, estreito ? 4 : 5), topo = Math.ceil(max * 1.08 / passo) * passo;
+      function x(i) { return m.l + (n === 1 ? iw / 2 : i * iw / (n - 1)); }
+      function y(v) { return m.t + ih - v / topo * ih; }
+      function fmtEixo(v) { return med === 'faturamento' ? (v === 0 ? 'R$ 0' : curto(v)) : (v >= 1000 ? br(v / 1000, v % 1000 ? 1 : 0) + ' mil' : inteiro(v)); }
+
+      var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, 'aria-hidden': 'true' });
+      for (var v = 0; v <= topo + 1e-9; v += passo) {
+        svg.appendChild(el('line', { class: v === 0 ? 'base' : 'grade', x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }));
+        svg.appendChild(el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, fmtEixo(v)));
+      }
+      var cabem = Math.max(2, Math.floor(iw / 58)), salto = Math.ceil(n / cabem);
+      parte.forEach(function (d, i) {
+        if (i % salto === 0 || (n <= cabem)) svg.appendChild(el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, d.rotulo));
+      });
+      var linha = parte.map(function (d, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(d[med]).toFixed(1); }).join(' ');
+      if (n > 1) svg.appendChild(el('path', { d: linha + ' L' + x(n - 1) + ' ' + y(0) + ' L' + x(0) + ' ' + y(0) + ' Z', fill: COBALTO, 'fill-opacity': '0.08' }));
+      svg.appendChild(el('path', { d: linha, fill: 'none', stroke: COBALTO, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+
+      // o pico do período escolhido ganha o marca-texto
+      var ip = 0;
+      parte.forEach(function (d, i) { if (d[med] > parte[ip][med]) ip = i; });
+      var px = x(ip), py = y(parte[ip][med]);
+      var rotuloPico = 'Pico: ' + parte[ip].rotulo + ' · ' + (med === 'faturamento' ? curto(parte[ip][med]) : inteiro(parte[ip][med]) + ' pedidos');
+      var ancora = px > W - 150 ? 'end' : px < m.l + 110 ? 'start' : 'middle';
+      var tPico = el('text', { x: px, y: py - 14, 'text-anchor': ancora, style: 'fill:' + TINTA + ';font-weight:700' }, rotuloPico);
+      svg.appendChild(tPico);
+      svg.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: MARCA, stroke: TINTA, 'stroke-width': 1.5 }));
+
+      var foco = el('g', { style: 'display:none' });
+      var guia = el('line', { y1: m.t, y2: m.t + ih, stroke: TINTA, 'stroke-opacity': 0.35, 'stroke-width': 1 });
+      var ponto = el('circle', { r: 5, fill: COBALTO, stroke: '#F7F8F5', 'stroke-width': 2 });
+      foco.appendChild(guia); foco.appendChild(ponto); svg.appendChild(foco);
+      var area = el('rect', { x: m.l - 10, y: 0, width: iw + 20, height: H, fill: 'transparent' });
+      svg.appendChild(area);
+
+      caixa.textContent = '';
+      caixa.appendChild(svg); caixa.appendChild(dica);
+
+      function mostrar(i, comDica, anunciar) {
+        estado.foco = i;
+        tPico.style.display = comDica && i === ip ? 'none' : '';
+        var d = parte[i], cx = x(i), cy = y(d[med]);
+        foco.style.display = '';
+        guia.setAttribute('x1', cx); guia.setAttribute('x2', cx);
+        ponto.setAttribute('cx', cx); ponto.setAttribute('cy', cy);
+        var outra = med === 'faturamento' ? inteiro(d.pedidos) + ' pedidos' : reais(d.faturamento, 0) + ' em produtos';
+        dica.textContent = '';
+        var t1 = document.createElement('span'); t1.textContent = d.rotulo;
+        var t2 = document.createElement('strong'); t2.textContent = med === 'faturamento' ? reais(d.faturamento, 0) : inteiro(d.pedidos) + ' pedidos';
+        var t3 = document.createElement('span'); t3.textContent = outra;
+        dica.appendChild(t1); dica.appendChild(t2); dica.appendChild(t3);
+        if (comDica) {
+          var dw = dica.offsetWidth || 150;
+          var lx = cx + 14 + dw > W ? cx - 14 - dw : cx + 14;
+          dica.style.left = Math.max(0, lx) + 'px';
+          dica.style.top = Math.max(0, Math.min(cy - 30, H - 80)) + 'px';
+          dica.classList.add('visivel');
+        }
+        leitura.innerHTML = '';
+        var b = document.createElement('b'); b.textContent = d.rotulo + ': ';
+        leitura.appendChild(b);
+        var frase = reais(d.faturamento, 0) + ' em produtos e ' + inteiro(d.pedidos) + ' pedidos.';
+        leitura.appendChild(document.createTextNode(frase));
+        // o leitor de tela só ouve no teclado e no toque, não a cada movimento do mouse
+        if (anunciar) anuncio.textContent = d.rotulo + ': ' + frase;
+      }
+      function esconder() { foco.style.display = 'none'; tPico.style.display = ''; dica.classList.remove('visivel'); }
+      function indicePorX(cx) {
+        var r = caixa.getBoundingClientRect(), px2 = (cx - r.left) * W / r.width;
+        return Math.max(0, Math.min(n - 1, Math.round(n === 1 ? 0 : (px2 - m.l) / (iw / (n - 1)))));
+      }
+      area.addEventListener('pointermove', function (e) { mostrar(indicePorX(e.clientX), true, false); });
+      area.addEventListener('pointerdown', function (e) { mostrar(indicePorX(e.clientX), true, true); });
+      // no toque o pointerleave vem logo depois do dedo sair: a dica fica até tocar fora
+      area.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') esconder(); });
+      caixa.onkeydown = function (e) {
+        var i = estado.foco === null || estado.foco >= n ? n - 1 : estado.foco;
+        if (e.key === 'ArrowRight') i = Math.min(n - 1, i + 1);
+        else if (e.key === 'ArrowLeft') i = Math.max(0, i - 1);
+        else if (e.key === 'Home') i = 0;
+        else if (e.key === 'End') i = n - 1;
+        else if (e.key === 'Escape') { esconder(); return; }
+        else return;
+        e.preventDefault(); mostrar(i, true, true);
+      };
+      caixa.onfocus = function () { mostrar(estado.foco === null || estado.foco >= n ? ip : estado.foco, true, true); };
+      caixa.onblur = esconder;
+      caixa.setAttribute('aria-label', 'Gráfico de linha ' + (med === 'faturamento' ? 'do faturamento' : 'dos pedidos') +
+        ' por mês, de ' + parte[0].rotulo + ' a ' + parte[n - 1].rotulo + '. ' + rotuloPico + '. Use as setas para percorrer os meses.');
+      if (estado.foco !== null && estado.foco < n) mostrar(estado.foco, false, false); else leitura.textContent = 'Escolha um mês no gráfico para ver o faturamento e os pedidos dele.';
+    }
+
+    function mudarPeriodo(i, f) {
+      if (i > f) { var t = i; i = f; f = t; }
+      estado.ini = i; estado.fim = f; estado.foco = null;
+      atualizarResumo(); desenhar();
+    }
+    botoesAlternar(document.getElementById('medida-mensal'), function (b) { estado.medida = b.dataset.medida; desenhar(); });
+    atalhos.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (b) mudarPeriodo(+b.dataset.de, +b.dataset.ate);
+    });
+    de.addEventListener('change', function () { mudarPeriodo(+de.value, +ate.value); });
+    ate.addEventListener('change', function () { mudarPeriodo(+de.value, +ate.value); });
+    document.addEventListener('pointerdown', function (e) {
+      if (!caixa.contains(e.target)) { var d = caixa.querySelector('.dica'); if (d) d.classList.remove('visivel'); }
+    });
+    atualizarResumo();
+    aoRedimensionar(caixa, desenhar);
+  })();
+
+  // ---------- 2. Categorias: busca, ordenação e "ver todas" ----------
+  function tabelaOrdenavel(tabela, dados, desenharLinha, inicial, aoMudar) {
+    var ordem = inicial, corpo = tabela.tBodies[0];
+    var aviso = document.createElement('p');
+    aviso.className = 'sr'; aviso.setAttribute('aria-live', 'polite');
+    tabela.parentNode.parentNode.insertBefore(aviso, tabela.parentNode.nextSibling);
+    function render(lista) {
+      corpo.textContent = '';
+      lista.forEach(function (d) { corpo.appendChild(desenharLinha(d)); });
+    }
+    function ordenar() {
+      var k = ordem.chave, s = ordem.dir === 'asc' ? 1 : -1;
+      dados.sort(function (a, b) {
+        return (typeof a[k] === 'string' ? a[k].localeCompare(b[k], 'pt-BR') : a[k] - b[k]) * s;
+      });
+      tabela.querySelectorAll('th[data-chave]').forEach(function (th) {
+        if (th.dataset.chave === k) th.setAttribute('aria-sort', ordem.dir === 'asc' ? 'ascending' : 'descending');
+        else th.removeAttribute('aria-sort');
+      });
+    }
+    tabela.querySelectorAll('th[data-chave] button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.parentNode.dataset.chave;
+        ordem = { chave: k, dir: ordem.chave === k ? (ordem.dir === 'asc' ? 'desc' : 'asc') : (k === 'nome' || k === 'uf' ? 'asc' : 'desc') };
+        ordenar(); aoMudar();
+        aviso.textContent = 'Tabela ordenada por ' + b.textContent.trim().toLowerCase() + ', ' +
+          (ordem.dir === 'asc' ? (typeof dados[0][k] === 'string' ? 'de A a Z' : 'do menor para o maior') : (typeof dados[0][k] === 'string' ? 'de Z a A' : 'do maior para o menor')) + '.';
+      });
+    });
+    ordenar();
+    return { render: render };
+  }
+
+  (function () {
+    var C = D.categorias.slice(), maxPct = C[0].pct;
+    var busca = document.getElementById('busca-categoria'), botao = document.getElementById('ver-todas');
+    var contagem = document.getElementById('contagem-categorias'), todas = false;
+    var tabela = document.getElementById('tabela-categorias');
+    function td(texto, classe) { var c = document.createElement('td'); c.textContent = texto; if (classe) c.className = classe; return c; }
+    function linha(d) {
+      var tr = document.createElement('tr');
+      tr.appendChild(td(d.posicao + 'º', 'posicao col-opc'));
+      tr.appendChild(td(d.nome, 'quebra'));
+      tr.appendChild(td(reais(d.faturamento, 0), 'n'));
+      tr.appendChild(td(inteiro(d.pedidos), 'n col-opc'));
+      var c = td('', 'n'), f = document.createElement('span'); f.className = 'fatia';
+      var barra = document.createElement('span'); barra.className = 'fatia-barra'; barra.setAttribute('aria-hidden', 'true');
+      var i = document.createElement('i'); i.style.width = Math.max(2, 100 * d.pct / maxPct) + '%';
+      barra.appendChild(i);
+      var t = document.createElement('span'); t.textContent = br(d.pct, 1) + '%';
+      f.appendChild(barra); f.appendChild(t); c.appendChild(f); tr.appendChild(c);
+      return tr;
+    }
+    var t = tabelaOrdenavel(tabela, C, linha, { chave: 'faturamento', dir: 'desc' }, atualizar);
+    function atualizar() {
+      var q = semAcento(busca.value.trim());
+      var lista = q ? C.filter(function (d) { return semAcento(d.nome).indexOf(q) >= 0; }) : C;
+      if (!q && !todas) {
+        // as 10 maiores em faturamento, na ordem escolhida
+        lista = lista.filter(function (d) { return d.posicao <= 10; });
+      }
+      t.render(lista);
+      if (!lista.length) {
+        var tr = document.createElement('tr'); tr.className = 'vazio';
+        var c = document.createElement('td'); c.colSpan = 5;
+        c.textContent = 'Nenhuma categoria com "' + busca.value.trim() + '". Tente uma palavra mais curta, como "casa" ou "esporte".';
+        tr.appendChild(c); tabela.tBodies[0].appendChild(tr);
+      }
+      contagem.textContent = q
+        ? lista.length + (lista.length === 1 ? ' categoria encontrada' : ' categorias encontradas') + ' de ' + C.length + '.'
+        : (todas ? 'Mostrando as ' + C.length + ' categorias.' : 'Mostrando as 10 maiores de ' + C.length + ' categorias.');
+      botao.textContent = todas ? 'Ver só as 10 maiores' : 'Ver todas as ' + C.length;
+      botao.setAttribute('aria-expanded', String(todas));
+      botao.hidden = !!q;
+    }
+    busca.addEventListener('input', atualizar);
+    botao.addEventListener('click', function () { todas = !todas; atualizar(); });
+    atualizar();
+  })();
+
+  // ---------- 3. Atraso x nota, dia a dia ----------
+  (function () {
+    var A = D.dias, caixa = document.getElementById('grafico-atraso');
+    var faixa = document.getElementById('dia-atraso'), faixaTexto = document.getElementById('dia-atraso-texto');
+    var leitura = document.getElementById('leitura-atraso'), anuncio = document.getElementById('anuncio-atraso');
+    var estado = { medida: 'nota', sel: +faixa.value };
+    function nomeDia(d) { return d.dias === 0 ? 'No prazo' : d.dias === 21 ? '21 dias ou mais' : d.dias + (d.dias === 1 ? ' dia' : ' dias'); }
+
+    function ler(anunciar) {
+      var d = A[estado.sel];
+      faixaTexto.textContent = nomeDia(d);
+      faixa.setAttribute('aria-valuetext', nomeDia(d) + ', nota média ' + br(d.nota, 2));
+      leitura.textContent = '';
+      var b = document.createElement('b');
+      b.textContent = (d.dias === 0 ? 'Entregues no prazo ou antes' : d.dias === 21 ? 'Com 21 dias ou mais de atraso' : 'Com ' + nomeDia(d) + ' de atraso') + ': ';
+      leitura.appendChild(b);
+      var txt = 'nota média ' + br(d.nota, 2) + ', e ' + br(d.ruins, 1) + '% deram nota 1 ou 2. São ' + inteiro(d.pedidos) + ' pedidos.';
+      if (d.pedidos < 100) txt += ' Poucos pedidos nesse dia: leia com cuidado.';
+      leitura.appendChild(document.createTextNode(txt));
+      if (anunciar) anuncio.textContent = b.textContent + txt;
+    }
+
+    function desenhar() {
+      var W = caixa.clientWidth || 600, estreito = W < 560, H = estreito ? 230 : 280;
+      var m = { t: 18, r: 8, b: 40, l: 40 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+      var med = estado.medida, topo = med === 'nota' ? 5 : 100, passo = med === 'nota' ? 1 : 25;
+      var banda = iw / A.length, larg = Math.max(4, banda * 0.68);
+      function y(v) { return m.t + ih - v / topo * ih; }
+      var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, 'aria-hidden': 'true' });
+      for (var v = 0; v <= topo; v += passo) {
+        svg.appendChild(el('line', { class: v === 0 ? 'base' : 'grade', x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }));
+        svg.appendChild(el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, med === 'nota' ? String(v) : v + '%'));
+      }
+      var salto = estreito ? 3 : 1;
+      A.forEach(function (d, i) {
+        var cx = m.l + banda * i + banda / 2, val = d[med], topoBarra = y(val), alt = y(0) - topoBarra;
+        var r = Math.min(3, larg / 2, alt);
+        var x0 = cx - larg / 2, x1 = cx + larg / 2, base = y(0);
+        var caminho = 'M' + x0 + ' ' + base + ' V' + (topoBarra + r) + ' Q' + x0 + ' ' + topoBarra + ' ' + (x0 + r) + ' ' + topoBarra +
+          ' H' + (x1 - r) + ' Q' + x1 + ' ' + topoBarra + ' ' + x1 + ' ' + (topoBarra + r) + ' V' + base + ' Z';
+        var escolhido = i === estado.sel;
+        // dias com menos de 100 pedidos ficam claros: a média deles balança mais
+        svg.appendChild(el('path', { d: caminho, fill: escolhido ? MARCA : COBALTO, 'fill-opacity': !escolhido && d.pedidos < 100 ? 0.4 : 1,
+          stroke: escolhido ? TINTA : 'none', 'stroke-width': 1.5 }));
+        if (i % salto === 0 || i === A.length - 1 || escolhido) {
+          if (!escolhido && (i === A.length - 1 || i % salto === 0) && Math.abs(i - estado.sel) === 1 && estreito) return alvo(i, cx);
+          svg.appendChild(el('text', { x: cx, y: H - 22, 'text-anchor': 'middle', style: escolhido ? 'fill:' + TINTA + ';font-weight:700' : '' },
+            d.dias === 0 ? '0' : d.dias === 21 ? '21+' : String(d.dias)));
+        }
+        alvo(i, cx);
+      });
+      function alvo(i, cx) {
+        var r = el('rect', { x: cx - banda / 2, y: m.t, width: banda, height: ih + 24, fill: 'transparent', style: 'cursor:pointer' });
+        r.addEventListener('pointerenter', function () { escolher(i, false); });
+        r.addEventListener('pointerdown', function () { escolher(i, true); });
+        svg.appendChild(r);
+      }
+      svg.appendChild(el('text', { x: m.l, y: H - 4, 'text-anchor': 'start' }, 'Dias de atraso (0 = no prazo)'));
+      // valor do dia escolhido, escrito em cima da barra
+      var s = A[estado.sel], sx = m.l + banda * estado.sel + banda / 2;
+      var ancora = sx > W - 70 ? 'end' : sx < m.l + 50 ? 'start' : 'middle';
+      var nomeCurto = s.dias === 0 ? 'No prazo' : s.dias === 21 ? '21+ dias' : s.dias + (s.dias === 1 ? ' dia' : ' dias');
+      svg.appendChild(el('text', { x: sx, y: Math.max(12, y(s[med]) - 6), 'text-anchor': ancora, style: 'fill:' + TINTA + ';font-weight:700;font-size:13px' },
+        nomeCurto + ': ' + (med === 'nota' ? br(s.nota, 2) : br(s.ruins, 1) + '%')));
+      caixa.textContent = '';
+      caixa.appendChild(svg);
+      caixa.setAttribute('aria-label', 'Gráfico de barras ' + (med === 'nota' ? 'da nota média' : 'da fatia de notas 1 ou 2') +
+        ' por dia de atraso, de 0 (no prazo) a 21 ou mais. Use o controle deslizante abaixo para ler cada dia.');
+    }
+    function escolher(i, anunciar) {
+      if (i === estado.sel) return;
+      estado.sel = i; faixa.value = i; ler(anunciar); desenhar();
+    }
+    faixa.addEventListener('input', function () { estado.sel = +faixa.value; ler(false); desenhar(); });
+    botoesAlternar(document.getElementById('medida-atraso'), function (b) { estado.medida = b.dataset.medida; desenhar(); });
+    ler(false);
+    aoRedimensionar(caixa, desenhar);
+  })();
+
+  // ---------- 4. Estados: mapa em quadrados + ranking ----------
+  (function () {
+    var E = D.estados.slice();
+    var POS = { RR: [1, 0], AP: [3, 0], AM: [0, 1], PA: [2, 1], MA: [4, 1], CE: [5, 1], RN: [6, 1],
+      AC: [0, 2], RO: [1, 2], MT: [2, 2], TO: [3, 2], PI: [4, 2], PE: [5, 2], PB: [6, 2],
+      MS: [2, 3], GO: [3, 3], DF: [4, 3], BA: [5, 3], AL: [6, 3],
+      PR: [2, 4], SP: [3, 4], MG: [4, 4], ES: [5, 4], SE: [6, 4],
+      SC: [2, 5], RJ: [4, 5], RS: [2, 6] };
+    var NOMES = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal',
+      ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais',
+      PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte',
+      RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
+    var RAMPA = ['#A0ACEB', '#7385E4', '#3E54D8', '#24379F', '#141F66'];
+    var TEXTO_CLARO = [false, false, true, true, true];
+    var mapa = document.getElementById('mapa'), legenda = document.getElementById('legenda-mapa');
+    var detalhe = document.getElementById('detalhe-uf'), tabela = document.getElementById('tabela-estados');
+    var estado = { medida: 'pct', sel: E[0].uf };
+    var porUf = {};
+    E.forEach(function (d) { porUf[d.uf] = d; });
+
+    function classes() {
+      if (estado.medida === 'pct') return { limites: [1, 2, 5, 10], rotulos: ['menos de 1%', '1 a 2%', '2 a 5%', '5 a 10%', '10% ou mais'] };
+      // ticket: quintis arredondados a R$ 5, calculados dos próprios dados
+      var v = E.map(function (d) { return d.ticket; }).sort(function (a, b) { return a - b; });
+      var lim = [0.2, 0.4, 0.6, 0.8].map(function (q) { return Math.round(v[Math.floor(q * v.length)] / 5) * 5; });
+      return { limites: lim, rotulos: ['até ' + reais(lim[0], 0), reais(lim[0], 0) + ' a ' + reais(lim[1], 0),
+        reais(lim[1], 0) + ' a ' + reais(lim[2], 0), reais(lim[2], 0) + ' a ' + reais(lim[3], 0), reais(lim[3], 0) + ' ou mais'] };
+    }
+    function classe(v, lim) { var c = 0; while (c < lim.length && v >= lim[c]) c++; return c; }
+    function valorCurto(d) { return estado.medida === 'pct' ? br(d.pct, 1) + '%' : 'R$ ' + br(d.ticket, 0); }
+
+    function desenharMapa() {
+      var cl = classes();
+      mapa.textContent = '';
+      var ordem = Object.keys(POS).sort(function (a, b) { return POS[a][1] - POS[b][1] || POS[a][0] - POS[b][0]; });
+      ordem.forEach(function (uf) {
+        var d = porUf[uf]; if (!d) return;
+        var c = classe(estado.medida === 'pct' ? d.pct : d.ticket, cl.limites);
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'uf'; b.dataset.uf = uf;
+        b.style.gridColumn = POS[uf][0] + 1; b.style.gridRow = POS[uf][1] + 1;
+        b.style.background = RAMPA[c]; b.style.color = TEXTO_CLARO[c] ? '#fff' : TINTA;
+        b.setAttribute('aria-pressed', String(uf === estado.sel));
+        b.tabIndex = uf === estado.sel ? 0 : -1;
+        b.setAttribute('aria-label', NOMES[uf] + ', ' + (estado.medida === 'pct' ? br(d.pct, 1) + '% dos pedidos' : 'ticket médio ' + reais(d.ticket)));
+        b.textContent = uf;
+        var s = document.createElement('small'); s.textContent = valorCurto(d); s.setAttribute('aria-hidden', 'true');
+        b.appendChild(s);
+        mapa.appendChild(b);
+      });
+      legenda.textContent = '';
+      cl.rotulos.forEach(function (r, i) {
+        var li = document.createElement('li'), q = document.createElement('i');
+        q.style.background = RAMPA[i]; q.setAttribute('aria-hidden', 'true');
+        li.appendChild(q); li.appendChild(document.createTextNode(r)); legenda.appendChild(li);
+      });
+    }
+    function mostrarDetalhe() {
+      var d = porUf[estado.sel], rankP = 1 + E.filter(function (x) { return x.pedidos > d.pedidos; }).length;
+      var rankT = 1 + E.filter(function (x) { return x.ticket > d.ticket; }).length;
+      detalhe.textContent = '';
+      var g = document.createElement('span'); g.className = 'uf-grande'; g.textContent = NOMES[d.uf];
+      var p = document.createElement('p');
+      p.textContent = inteiro(d.pedidos) + ' pedidos, ' + br(d.pct, 1) + '% do total (' + rankP + 'º lugar). Ticket médio de ' +
+        reais(d.ticket) + ' (' + rankT + 'º maior entre os 27).';
+      detalhe.appendChild(g); detalhe.appendChild(p);
+      tabela.querySelectorAll('tbody tr').forEach(function (tr) { tr.classList.toggle('marcada', tr.dataset.uf === d.uf); });
+    }
+    function escolher(uf, focar) {
+      estado.sel = uf;
+      mapa.querySelectorAll('.uf').forEach(function (b) {
+        var s = b.dataset.uf === uf; b.setAttribute('aria-pressed', String(s)); b.tabIndex = s ? 0 : -1;
+        if (s && focar) b.focus();
+      });
+      mostrarDetalhe();
+    }
+    mapa.addEventListener('click', function (e) { var b = e.target.closest('.uf'); if (b) escolher(b.dataset.uf); });
+    mapa.addEventListener('keydown', function (e) {
+      var dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      var p = POS[estado.sel], melhor = null, dist = 1e9;
+      Object.keys(POS).forEach(function (uf) {
+        var q = POS[uf], dx = q[0] - p[0], dy = q[1] - p[1];
+        if (dir[0] && Math.sign(dx) !== dir[0]) return;
+        if (dir[1] && Math.sign(dy) !== dir[1]) return;
+        var dd = dir[0] ? Math.abs(dx) + 2 * Math.abs(dy) : Math.abs(dy) + 2 * Math.abs(dx);
+        if (dd < dist) { dist = dd; melhor = uf; }
+      });
+      if (melhor) escolher(melhor, true);
+    });
+    botoesAlternar(document.getElementById('medida-estado'), function (b) { estado.medida = b.dataset.medida; desenharMapa(); });
+
+    function td(texto, classe) { var c = document.createElement('td'); c.textContent = texto; if (classe) c.className = classe; return c; }
+    var rank = {};
+    E.forEach(function (d, i) { rank[d.uf] = i + 1; });
+    var t = tabelaOrdenavel(tabela, E, function (d) {
+      var tr = document.createElement('tr'); tr.dataset.uf = d.uf;
+      tr.appendChild(td(rank[d.uf] + 'º', 'posicao col-opc'));
+      tr.appendChild(td(d.uf + ' · ' + NOMES[d.uf]));
+      tr.appendChild(td(inteiro(d.pedidos), 'n'));
+      tr.appendChild(td(br(d.pct, 1) + '%', 'n'));
+      tr.appendChild(td(reais(d.ticket), 'n'));
+      if (d.uf === estado.sel) tr.classList.add('marcada');
+      return tr;
+    }, { chave: 'pedidos', dir: 'desc' }, function () { t.render(E); });
+    t.render(E);
+    desenharMapa(); mostrarDetalhe();
+  })();
+})();
+</script>
 </body>
 </html>

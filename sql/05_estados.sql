@@ -1,6 +1,7 @@
 -- Pergunta: de quais estados vêm mais pedidos, e quanto cada um gasta?
 -- O estado é o do cliente que comprou.
--- participacao_pct é calculada sobre todos os estados, antes do LIMIT.
+-- participacao_pct é calculada sobre todos os estados.
+-- Traz os 27 estados (o painel tem mapa e ranking); o gráfico PNG mostra os 10 maiores.
 WITH valores AS (
     SELECT order_id, SUM(price + freight_value) AS valor
     FROM order_items
@@ -22,5 +23,4 @@ SELECT
     ROUND(AVG(valor), 2)                               AS ticket_medio
 FROM pedidos
 GROUP BY estado
-ORDER BY pedidos DESC
-LIMIT 10;
+ORDER BY pedidos DESC;

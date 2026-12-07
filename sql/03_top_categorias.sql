@@ -2,6 +2,7 @@
 -- Junto itens, pedidos e produtos. Produto sem categoria vira 'sem_categoria'
 -- para não sumir da conta.
 -- participacao_pct = fatia da categoria no faturamento total do período.
+-- Traz todas as categorias (o painel tem busca); o gráfico PNG mostra as 10 maiores.
 WITH vendas AS (
     SELECT
         COALESCE(p.product_category_name, 'sem_categoria') AS categoria,
@@ -21,5 +22,4 @@ SELECT
     ROUND(100.0 * SUM(price) / (SELECT SUM(price) FROM vendas), 1) AS participacao_pct
 FROM vendas
 GROUP BY categoria
-ORDER BY faturamento DESC
-LIMIT 10;
+ORDER BY faturamento DESC;

@@ -28,15 +28,16 @@ Se eu fosse analista de dados dessa loja, o que eu levaria para a reunião do ti
 
 1. **Conferência dos dados:** o script conta as linhas de cada tabela, procura chaves repetidas e campos vazios antes de qualquer conta.
 2. **Banco SQLite:** os CSVs viram tabelas num banco SQLite, montado pelo Python (pandas).
-3. **6 consultas SQL comentadas** na pasta [`sql/`](sql/):
+3. **7 consultas SQL comentadas** na pasta [`sql/`](sql/):
    - `01_faturamento_mensal.sql`: faturamento e pedidos por mês
    - `02_ticket_medio.sql`: ticket médio, com e sem frete
-   - `03_top_categorias.sql`: 10 categorias que mais faturam
+   - `03_top_categorias.sql`: faturamento de todas as categorias, da maior para a menor
    - `04_atraso_x_avaliacao.sql`: atraso na entrega x nota da avaliação
-   - `05_estados.sql`: 10 estados com mais pedidos
+   - `05_estados.sql`: pedidos e ticket médio dos 27 estados
    - `06_recompra.sql`: quantos clientes compraram mais de uma vez
-4. **Gráficos** em [`graficos/`](graficos/), feitos com matplotlib.
-5. **Painel** de uma página: [`painel.html`](painel.html), com os indicadores principais e os gráficos.
+   - `07_atraso_por_dia.sql`: nota média para cada dia de atraso (de 0 a 21 ou mais)
+4. **Gráficos** em [`graficos/`](graficos/), feitos com matplotlib (categorias e estados mostram os 10 maiores).
+5. **Painel interativo** de uma página: [`painel.html`](painel.html) ([ver online](https://carvalhoo3.github.io/analise-vendas-ecommerce/painel.html)). Os gráficos são desenhados no navegador a partir dos resultados das consultas, sem biblioteca externa: dá para trocar faturamento por pedidos e escolher o período, buscar e ordenar categorias, ver a nota dia a dia de atraso e clicar nos estados de um mapa. Sem JavaScript, a página mostra as imagens e as tabelas. O `analise.py` monta o painel a partir do modelo `painel_modelo.html`.
 6. Os resultados de cada consulta ficam em CSV na pasta `resultados/`.
 
 Alguns cuidados nas contas:
