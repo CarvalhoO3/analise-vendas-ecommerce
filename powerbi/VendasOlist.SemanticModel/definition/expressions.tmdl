@@ -1,0 +1,3 @@
+/// Pasta (ou endereço na internet) onde estão os CSVs de powerbi/dados. Termina com barra.
+expression PastaDados = "https://raw.githubusercontent.com/CarvalhoO3/analise-vendas-ecommerce/main/powerbi/dados/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	annotation PBI_ResultType = Text

@@ -1,0 +1,111 @@
+table fato_pedidos
+
+	/// Soma do preço dos itens vendidos, sem o frete.
+	measure 'Faturamento' = SUM(fato_pedidos[valor_itens])
+		formatString: \R\$ #,0
+
+	/// Pedidos não cancelados no período.
+	measure 'Pedidos' = COUNTROWS(fato_pedidos)
+		formatString: #,0
+
+	/// Quanto o cliente pagou por pedido, com frete.
+	measure 'Ticket Médio' = DIVIDE(SUM(fato_pedidos[valor_itens]) + SUM(fato_pedidos[frete]), [Pedidos])
+		formatString: \R\$ #,0.00
+
+	/// Peso do frete no valor pago.
+	measure '% Frete' = DIVIDE(SUM(fato_pedidos[frete]), SUM(fato_pedidos[valor_itens]) + SUM(fato_pedidos[frete]))
+		formatString: 0.0%
+
+	/// Média das notas (1 a 5), uma por pedido.
+	measure 'Nota Média' = AVERAGE(fato_pedidos[nota])
+		formatString: 0.00
+
+	/// Fatia de pedidos avaliados com nota 1 ou 2.
+	measure '% Notas 1 ou 2' = DIVIDE(CALCULATE(COUNTROWS(fato_pedidos), fato_pedidos[nota] <= 2, NOT ISBLANK(fato_pedidos[nota])), CALCULATE(COUNTROWS(fato_pedidos), NOT ISBLANK(fato_pedidos[nota])))
+		formatString: 0.0%
+
+	/// Pedidos entregues e avaliados que chegaram depois da data prometida.
+	measure '% Entregas Atrasadas' = DIVIDE(CALCULATE(COUNTROWS(fato_pedidos), fato_pedidos[dias_atraso] > 0, NOT ISBLANK(fato_pedidos[nota])), CALCULATE(COUNTROWS(fato_pedidos), NOT ISBLANK(fato_pedidos[dias_atraso]), NOT ISBLANK(fato_pedidos[nota])))
+		formatString: 0.0%
+
+	/// Nota média só dos pedidos entregues, com data de entrega e prazo.
+	measure 'Nota Média (entregues)' = CALCULATE([Nota Média], KEEPFILTERS(NOT ISBLANK(fato_pedidos[faixa_atraso])))
+		formatString: 0.00
+
+	/// Pessoas diferentes que compraram.
+	measure 'Clientes' = DISTINCTCOUNT(fato_pedidos[cliente_id])
+		formatString: #,0
+
+	/// Clientes com mais de um pedido.
+	measure '% Recompra' = DIVIDE(COUNTROWS(FILTER(VALUES(fato_pedidos[cliente_id]), CALCULATE(COUNTROWS(fato_pedidos)) > 1)), [Clientes])
+		formatString: 0.0%
+
+	column pedido_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: pedido_id
+
+	column data_compra
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: data_compra
+
+	column uf
+		dataType: string
+		summarizeBy: none
+		sourceColumn: uf
+
+	column cliente_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: cliente_id
+
+	column valor_itens
+		dataType: double
+		formatString: \R\$ #,0.00
+		summarizeBy: none
+		sourceColumn: valor_itens
+
+	column frete
+		dataType: double
+		formatString: \R\$ #,0.00
+		summarizeBy: none
+		sourceColumn: frete
+
+	column dias_atraso
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: dias_atraso
+
+	column faixa_atraso
+		dataType: string
+		summarizeBy: none
+		sourceColumn: faixa_atraso
+		sortByColumn: ordem_faixa
+
+	column ordem_faixa
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: ordem_faixa
+		isHidden
+
+	column nota
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: nota
+
+	partition fato_pedidos = m
+		mode: import
+		source =
+				let
+				    Bytes = if Text.StartsWith(PastaDados, "http") then Web.Contents(PastaDados & "fato_pedidos.csv") else File.Contents(PastaDados & "fato_pedidos.csv"),
+				    Fonte = Csv.Document(Bytes, [Delimiter=",", Columns=10, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Cab = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),
+				    Vazios = Table.ReplaceValue(Cab, "", null, Replacer.ReplaceValue, {"dias_atraso", "faixa_atraso", "ordem_faixa", "nota"}),
+				    Tipos = Table.TransformColumnTypes(Vazios, {{"pedido_id", type text}, {"data_compra", type date}, {"uf", type text}, {"cliente_id", type text}, {"valor_itens", type number}, {"frete", type number}, {"dias_atraso", Int64.Type}, {"faixa_atraso", type text}, {"ordem_faixa", Int64.Type}, {"nota", type number}}, "en-US")
+				in
+				    Tipos

@@ -1,0 +1,37 @@
+table fato_itens
+
+	/// Faturamento somado pelos itens (para abrir por categoria).
+	measure 'Faturamento Categoria' = SUM(fato_itens[preco])
+		formatString: \R\$ #,0
+
+	/// Fatia da categoria no faturamento.
+	measure '% do Faturamento' = DIVIDE([Faturamento Categoria], CALCULATE([Faturamento Categoria], ALL(fato_itens[categoria])))
+		formatString: 0.0%
+
+	column pedido_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: pedido_id
+		isHidden
+
+	column categoria
+		dataType: string
+		summarizeBy: none
+		sourceColumn: categoria
+
+	column preco
+		dataType: double
+		formatString: \R\$ #,0.00
+		summarizeBy: none
+		sourceColumn: preco
+
+	partition fato_itens = m
+		mode: import
+		source =
+				let
+				    Bytes = if Text.StartsWith(PastaDados, "http") then Web.Contents(PastaDados & "fato_itens.csv") else File.Contents(PastaDados & "fato_itens.csv"),
+				    Fonte = Csv.Document(Bytes, [Delimiter=",", Columns=3, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Cab = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Cab, {{"pedido_id", type text}, {"categoria", type text}, {"preco", type number}}, "en-US")
+				in
+				    Tipos

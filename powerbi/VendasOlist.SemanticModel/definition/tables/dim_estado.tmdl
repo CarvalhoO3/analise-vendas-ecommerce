@@ -1,0 +1,27 @@
+table dim_estado
+
+	column uf
+		dataType: string
+		summarizeBy: none
+		sourceColumn: uf
+
+	column estado
+		dataType: string
+		summarizeBy: none
+		sourceColumn: estado
+
+	column regiao
+		dataType: string
+		summarizeBy: none
+		sourceColumn: regiao
+
+	partition dim_estado = m
+		mode: import
+		source =
+				let
+				    Bytes = if Text.StartsWith(PastaDados, "http") then Web.Contents(PastaDados & "dim_estado.csv") else File.Contents(PastaDados & "dim_estado.csv"),
+				    Fonte = Csv.Document(Bytes, [Delimiter=",", Columns=3, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Cab = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Cab, {{"uf", type text}, {"estado", type text}, {"regiao", type text}}, "en-US")
+				in
+				    Tipos

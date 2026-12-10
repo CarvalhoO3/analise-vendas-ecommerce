@@ -1,0 +1,30 @@
+table dim_calendario
+
+	column Data
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: [Data]
+
+	column Ano
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: [Ano]
+
+	column AnoMes
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: [AnoMes]
+		isHidden
+
+	column Mes
+		dataType: string
+		summarizeBy: none
+		sourceColumn: [Mes]
+		sortByColumn: AnoMes
+
+	partition dim_calendario = calculated
+		mode: import
+		source = SELECTCOLUMNS(CALENDAR(DATE(2017, 1, 1), DATE(2018, 8, 31)), "Data", [Date], "Ano", YEAR([Date]), "AnoMes", YEAR([Date]) * 100 + MONTH([Date]), "Mes", FORMAT([Date], "mmm/yy"))

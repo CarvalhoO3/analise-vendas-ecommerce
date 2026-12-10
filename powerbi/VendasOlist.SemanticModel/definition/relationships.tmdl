@@ -1,0 +1,11 @@
+relationship pedidos_calendario
+	fromColumn: fato_pedidos.data_compra
+	toColumn: dim_calendario.Data
+
+relationship pedidos_estado
+	fromColumn: fato_pedidos.uf
+	toColumn: dim_estado.uf
+
+relationship itens_pedidos
+	fromColumn: fato_itens.pedido_id
+	toColumn: fato_pedidos.pedido_id

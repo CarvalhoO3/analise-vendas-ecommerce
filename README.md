@@ -1,8 +1,10 @@
-# Análise de vendas de e-commerce com SQL, Python e painel
+# Análise de vendas de e-commerce com SQL, Python e Power BI
 
 Projeto de portfólio de análise de dados com dados públicos de um marketplace brasileiro (Olist).
 
-![Faturamento mensal](graficos/faturamento_mensal.png)
+![Painel de Power BI](powerbi/imagens/painel-powerbi.png)
+
+*Painel em Power BI (pasta [`powerbi/`](powerbi/)). Mais abaixo, a versão em Python e o painel em HTML.*
 
 ## Pergunta de negócio
 
@@ -57,6 +59,20 @@ Números gerados pelo `analise.py` (também em `resultados/conclusoes.md`):
 5. Concentração e recompra: SP responde por 41,9% dos pedidos e SP, RJ, MG somam 66,5%. Só 3,0% dos 94.707 clientes compraram mais de uma vez.
 <!-- CONCLUSOES:FIM -->
 
+## Painel em Power BI
+
+A pasta [`powerbi/`](powerbi/) tem o mesmo estudo montado em Power BI, salvo como projeto do Power BI (formato PBIP). Nesse formato o modelo e o relatório viram arquivos de texto, então dá para ler as medidas DAX e as tabelas direto aqui no GitHub.
+
+- **Modelo estrela:** `fato_pedidos` (um pedido por linha), `fato_itens` (um item por linha, com a categoria), `dim_calendario` (tabela de datas em DAX) e `dim_estado` (estado e região).
+- **Preparação:** [`powerbi/preparar_tabelas.py`](powerbi/preparar_tabelas.py) gera as tabelas a partir dos CSVs da Olist, com as mesmas regras das consultas SQL (jan/17 a ago/18, sem pedidos cancelados ou indisponíveis).
+- **Power Query:** lê os CSVs de `powerbi/dados/`, troca campo vazio por nulo e define os tipos.
+- **Medidas DAX** (em [`fato_pedidos.tmdl`](powerbi/VendasOlist.SemanticModel/definition/tables/fato_pedidos.tmdl)): Faturamento, Pedidos, Ticket Médio, % Frete, Nota Média, % Notas 1 ou 2, % Entregas Atrasadas, Clientes e % Recompra.
+- **Relatório:** 5 indicadores, faturamento por mês, nota por faixa de atraso, faturamento por categoria, pedidos por estado e filtro de ano.
+
+Os números do painel batem com os das consultas SQL: 97.905 pedidos, R$ 13,4 mi, ticket médio de R$ 160,19, nota 4,28 no prazo contra 1,69 com 8 dias ou mais de atraso e 6,8% de entregas atrasadas. A única diferença é a contagem de clientes (94.703 no painel, 94.707 no SQL), porque o painel deixa de fora 4 clientes cujos pedidos não têm itens.
+
+**Para abrir:** instale o Power BI Desktop (gratuito), abra `powerbi/VendasOlist.pbip` e clique em **Atualizar**. Por padrão os dados vêm direto deste repositório no GitHub. Para usar os arquivos do seu computador, vá em *Transformar dados > Editar parâmetros* e troque `PastaDados` pelo caminho da pasta `powerbi\dados\` (com a barra no fim).
+
 ## Como rodar
 
 Precisa de Python 3.9 ou mais novo, com pandas e matplotlib:
@@ -89,4 +105,4 @@ O comando gera `graficos/`, `resultados/` e `painel.html`.
 
 ## Ferramentas
 
-SQL (SQLite), Python, pandas, matplotlib, HTML/CSS.
+SQL (SQLite), Python, pandas, matplotlib, Power BI (Power Query, DAX, modelo estrela), HTML/CSS.

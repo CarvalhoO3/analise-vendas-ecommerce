@@ -7,3 +7,6 @@ preencher_textos.py
 # prints de conferência do painel e registro de design (só locais)
 prints-v2/
 DESIGN-REGISTRO.md
+
+# exceção: as tabelas do painel de Power BI vão junto (são pequenas e o painel lê daqui)
+!powerbi/dados/
