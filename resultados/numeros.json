@@ -24,13 +24,34 @@
     "top3_estados": "SP, RJ, MG",
     "top3_estados_pct": "66,5",
     "recompra_pct": "3,0",
-    "clientes": "94.707"
+    "clientes": "94.707",
+    "nota_dia1": "3,73",
+    "nota_dia3": "2,68",
+    "queda8": "2,59",
+    "queda8_ic": "2,54 a 2,63",
+    "p_valor8": "menor que 0,001",
+    "pedidos_prazo": "89.672",
+    "pedidos_atraso8": "2.860",
+    "ruins_prazo_ic": "9,3% a 9,7%",
+    "ruins_atraso8_ic": "77,8% a 80,8%",
+    "queda1": "2,02",
+    "queda1_ic": "1,99 a 2,06",
+    "queda_estado": "2,01",
+    "estados_com_queda": "26",
+    "estados_comparados": "27",
+    "avaliou_antes8": "2.859",
+    "avaliou_antes_curto_pct": "55,2",
+    "depois_curto_pedidos": "1.645",
+    "depois_curto_nota": "3,51",
+    "depois_prazo_nota": "4,28",
+    "queda_depois": "0,77",
+    "queda_depois_ic": "0,69 a 0,84"
   },
   "conclusoes": [
     "Crescimento: o 1º semestre de 2018 faturou R$ 5,6 mi, 177,9% maior que o 1º semestre de 2017 (R$ 2,0 mi). O melhor mês foi nov/17 (mês da Black Friday), com R$ 1,0 mi.",
     "Ticket médio: cada pedido custou em média R$ 160,19 ao cliente, e o frete representa 14,2% desse valor.",
     "Categorias: a líder é Beleza saude, com 9,3% do faturamento. As 3 maiores somam 25,9%.",
-    "Atraso derruba a nota: pedidos que chegaram no prazo têm nota média 4,28; com 8 dias ou mais de atraso, 1,69. As notas 1 ou 2 sobem de 9,5% para 79,4%. 6,8% dos pedidos entregues e avaliados chegaram atrasados.",
+    "Atraso e nota: pedidos que chegaram no prazo têm nota média 4,28; com 8 dias ou mais de atraso, 1,69. As notas 1 ou 2 sobem de 9,5% para 79,4%. 6,8% dos pedidos entregues e avaliados chegaram atrasados. A queda de 2,59 pontos tem intervalo de 95% de 2,54 a 2,63 (p menor que 0,001), e comparando pedidos do mesmo estado ela continua em 2,01 pontos para qualquer atraso. Cuidado: 2.859 dos 2.860 pedidos com 8 dias ou mais foram avaliados antes de chegar. Entre quem avaliou já com o produto em mãos, a nota com 1 a 7 dias de atraso fica 0,77 ponto abaixo (intervalo de 0,69 a 0,84).",
     "Concentração e recompra: SP responde por 41,9% dos pedidos e SP, RJ, MG somam 66,5%. Só 3,0% dos 94.707 clientes compraram mais de uma vez."
   ]
 }

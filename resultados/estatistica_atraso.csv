@@ -1,0 +1,7 @@
+﻿comparacao,dif_nota,dif_nota_ic_baixo,dif_nota_ic_alto,z,p_valor,dif_pp_ruins,dif_pp_ruins_ic_baixo,dif_pp_ruins_ic_alto,ic_baixo,ic_alto
+atraso_8_ou_mais vs no_prazo,-2.587923,-2.633467,-2.542379,-111.369385,0.0,69.886063,68.390726,71.381401,,
+atraso_1_ou_mais vs no_prazo,-2.023881,-2.062592,-1.985171,-102.471942,0.0,53.32358,52.135827,54.511333,,
+"atraso_1_a_7 vs no_prazo, só quem avaliou depois de receber",-0.768068,-0.841142,-0.694994,-20.600718,0.0,,,,,
+pct_notas_1_ou_2 no_prazo,,,,,,,,,9.2945,9.6781
+pct_notas_1_ou_2 atraso_8_ou_mais,,,,,,,,,77.8487,80.8138
+"atraso_1_ou_mais vs no_prazo, dentro do mesmo estado (ponderado)",-2.00556,,,,,,,,,

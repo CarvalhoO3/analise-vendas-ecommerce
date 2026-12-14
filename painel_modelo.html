@@ -5,25 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel de vendas de e-commerce (Olist) | Luan Carvalho</title>
 <meta name="description" content="Painel interativo com {{pedidos}} pedidos reais da Olist, {{periodo}}: faturamento por mês, categorias, atraso x nota, estados e recompra. Feito com SQL e Python.">
-<meta name="theme-color" content="#ECEEE9">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='16' width='6' height='12' fill='%2318202D'/%3E%3Crect x='13' y='9' width='6' height='19' fill='%23F2C230'/%3E%3Crect x='22' y='4' width='6' height='24' fill='%2318202D'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#F4F1EA">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='16' width='6' height='12' fill='%23212823'/%3E%3Crect x='13' y='9' width='6' height='19' fill='%23E07A4F'/%3E%3Crect x='22' y='4' width='6' height='24' fill='%231F5C52'/%3E%3C/svg%3E">
 <script>document.documentElement.className = 'com-js';</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500..800&display=swap">
 <style>
 :root {
-  --papel: #ECEEE9;
-  --cartao: #F7F8F5;
-  --tinta: #18202D;
-  --grafite: #475163;
-  --linha: rgba(24, 32, 45, 0.16);
-  --linha-fraca: rgba(24, 32, 45, 0.09);
-  --cobalto: #2B45D8;
-  --cobalto-escuro: #1F34AE;
-  --marca-texto: #F2C230;
+  --papel: #F4F1EA;
+  --cartao: #FBFAF6;
+  --tinta: #212823;
+  --grafite: #4F5851;
+  --linha: rgba(33, 40, 35, 0.17);
+  --linha-fraca: rgba(33, 40, 35, 0.09);
+  --cobalto: #1F5C52;
+  --cobalto-escuro: #15433B;
+  --marca-texto: #F0A882;
+  --terracota: #E07A4F;
 
-  --fonte: "Schibsted Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --fonte: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --fonte-titulo: "Newsreader", Georgia, "Times New Roman", serif;
   --texto: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
   --pequeno: 0.875rem;
   --titulo: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
@@ -50,7 +52,8 @@ body {
 a { color: var(--cobalto); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 a:hover { color: var(--cobalto-escuro); text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--cobalto); outline-offset: 3px; border-radius: 2px; }
-h1, h2, h3 { margin: 0; line-height: 1.08; font-weight: 750; letter-spacing: -0.025em; text-wrap: balance; }
+h1, h2, h3 { margin: 0; line-height: 1.08; font-family: var(--fonte-titulo); font-weight: 650; letter-spacing: -0.015em; text-wrap: balance; }
+.kpi-valor, .faixa-nota, .uf-grande, .firme-num { font-family: var(--fonte-titulo); }
 p { margin: 0 0 1em; max-width: 64ch; }
 /* números tabulares só nas tabelas, onde as colunas precisam alinhar;
    nos números grandes, eixos e frases a vírgula tabular da fonte abre buracos ("13 , 4") */
@@ -106,7 +109,7 @@ mark {
 .mini svg { display: block; width: 100%; height: auto; max-height: 9rem; }
 .mini figcaption { margin-top: 0.5rem; font-size: 0.8125rem; color: var(--grafite); }
 .cargo { margin: 0 0 0.9rem; font-weight: 600; color: var(--grafite); font-size: var(--pequeno); }
-.topo h1 { font-size: var(--titulo); letter-spacing: -0.04em; max-width: 18ch; margin-bottom: 1rem; }
+.topo h1 { font-size: var(--titulo); letter-spacing: -0.02em; max-width: 18ch; margin-bottom: 1rem; }
 .resumo { font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.3125rem); line-height: 1.45; color: var(--tinta); max-width: 46ch; }
 
 .kpis {
@@ -155,7 +158,7 @@ mark {
   font: inherit; font-size: var(--pequeno); font-weight: 600; cursor: pointer;
   transition-property: background-color, color, transform; transition-duration: var(--rapido); transition-timing-function: var(--saida);
 }
-.alternar button:hover { background: rgba(24, 32, 45, 0.07); }
+.alternar button:hover { background: rgba(33, 40, 35, 0.07); }
 .alternar button:active { transform: scale(0.97); }
 .alternar button[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
 .campo { display: grid; gap: 0.35rem; }
@@ -172,12 +175,12 @@ select:hover, input[type="search"]:hover { border-color: var(--tinta); }
 .grafico svg { display: block; width: 100%; height: auto; overflow: visible; }
 .grafico text { font-family: var(--fonte); fill: var(--grafite); font-size: 12px; }
 .grafico .grade { stroke: var(--linha-fraca); stroke-width: 1; }
-.grafico .base { stroke: rgba(24, 32, 45, 0.35); stroke-width: 1; }
+.grafico .base { stroke: rgba(33, 40, 35, 0.35); stroke-width: 1; }
 .dica {
   position: absolute; top: 0; left: 0; z-index: 5; pointer-events: none;
   min-width: 9rem; padding: 0.55rem 0.7rem; border-radius: var(--raio);
   background: var(--tinta); color: var(--papel); font-size: 0.8125rem; line-height: 1.35;
-  box-shadow: 0 6px 18px rgba(24, 32, 45, 0.18);
+  box-shadow: 0 6px 18px rgba(33, 40, 35, 0.18);
   opacity: 0; transform: translateY(4px);
   transition-property: opacity, transform; transition-duration: 120ms; transition-timing-function: var(--saida);
 }
@@ -215,7 +218,7 @@ thead th {
   font-size: 0.8125rem; font-weight: 600; color: var(--grafite); border-bottom: 1px solid var(--linha);
 }
 th.n, td.n { text-align: right; }
-tbody tr:hover { background: rgba(24, 32, 45, 0.035); }
+tbody tr:hover { background: rgba(33, 40, 35, 0.035); }
 tbody tr.marcada { background: color-mix(in srgb, var(--marca-texto) 32%, transparent); }
 tbody tr:last-child td { border-bottom: 0; }
 .ordenar {
@@ -267,9 +270,17 @@ details[open] summary { margin-bottom: 0.5rem; }
 .uf[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--cartao), 0 0 0 5px var(--marca-texto), 0 0 0 6px var(--tinta); position: relative; z-index: 1; }
 .legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; margin: 1rem 0 0; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--grafite); }
 .legenda li { display: inline-flex; align-items: center; gap: 0.35rem; }
-.legenda i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; box-shadow: inset 0 0 0 1px rgba(24, 32, 45, 0.15); }
+.legenda i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; box-shadow: inset 0 0 0 1px rgba(33, 40, 35, 0.15); }
 .detalhe-uf { font-size: var(--pequeno); }
 .detalhe-uf .uf-grande { display: block; font-size: var(--numero); font-weight: 750; letter-spacing: -0.035em; line-height: 1; margin-bottom: 0.35rem; }
+
+/* Quão firme é o número do atraso */
+.firme { margin-top: 1rem; }
+.firme h3 { font-size: 1.1875rem; margin-bottom: 0.75rem; }
+.firme-lista { margin: 0; display: grid; }
+.firme-lista > div { display: grid; grid-template-columns: 4.25rem 1fr; gap: 0 1rem; padding: 0.7rem 0; border-top: 1px solid var(--linha-fraca); }
+.firme-num { font-size: 1.75rem; font-weight: 700; line-height: 1.1; color: #9A3F1E; }
+.firme-lista dd { margin: 0; font-size: var(--pequeno); text-wrap: pretty; }
 
 /* Barras de composição (ticket e recompra) */
 .composicao + .composicao { margin-top: 1.75rem; }
@@ -282,9 +293,9 @@ details[open] summary { margin-bottom: 0.5rem; }
 .comp-legenda b { font-weight: 700; }
 .comp-legenda span { color: var(--grafite); }
 .c1 { background: var(--cobalto); }
-.c2 { background: #7A8BE5; }
+.c2 { background: #8DBFB2; }
 .c3 { background: var(--marca-texto); box-shadow: inset 0 0 0 1px var(--tinta); }
-.c-cinza { background: #B9BFC9; }
+.c-cinza { background: #CFCABE; }
 
 /* Imagens de reserva (sem JavaScript) */
 .estatico img { display: block; width: 100%; height: auto; border-radius: var(--raio); border: 1px solid var(--linha); background: #fff; }
@@ -354,7 +365,7 @@ details[open] summary { margin-bottom: 0.5rem; }
 
 <header class="barra">
   <a class="marca" href="https://carvalhoo3.github.io/">
-    <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="16" width="6" height="12" fill="currentColor"/><rect x="13" y="9" width="6" height="19" fill="#F2C230"/><rect x="22" y="4" width="6" height="24" fill="currentColor"/></svg>
+    <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="16" width="6" height="12" fill="currentColor"/><rect x="13" y="9" width="6" height="19" fill="#E07A4F"/><rect x="22" y="4" width="6" height="24" fill="currentColor"/></svg>
     <span>Luan Carvalho<span class="longo"> <span class="ponto">·</span> portfólio</span></span>
   </a>
   <a class="botao" href="https://github.com/CarvalhoO3/analise-vendas-ecommerce">Ver o código</a>
@@ -364,7 +375,7 @@ details[open] summary { margin-bottom: 0.5rem; }
   <section class="topo envolve" aria-labelledby="titulo">
     <div class="topo-grade">
       <div>
-        <p class="cargo">Projeto de análise de dados · SQL, Python e painel</p>
+        <p class="cargo">Relatório para a reunião comercial</p>
         <h1 id="titulo">Vendas de um marketplace brasileiro, {{periodo}}</h1>
         <p class="resumo">{{pedidos}} pedidos reais e anonimizados da Olist. Respondi cinco perguntas que um time comercial faria; cada gráfico abaixo dá para filtrar e explorar.</p>
       </div>
@@ -417,7 +428,7 @@ details[open] summary { margin-bottom: 0.5rem; }
   <!-- 1. Vendas por mês -->
   <section class="bloco" id="vendas" aria-labelledby="t-vendas">
     <div class="bloco-cabeca">
-      <p class="rotulo-pergunta">Pergunta de negócio</p>
+      <p class="rotulo-pergunta">Pauta 1</p>
       <h2 id="t-vendas">A loja está vendendo mais?</h2>
       <p class="resposta">{{resposta_vendas}}</p>
       <p class="nota-cabeca">Faturamento é a soma do preço dos produtos, sem frete. Consulta <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/01_faturamento_mensal.sql">01_faturamento_mensal.sql</a>.</p>
@@ -480,7 +491,7 @@ details[open] summary { margin-bottom: 0.5rem; }
   <!-- 2. Categorias -->
   <section class="bloco" id="categorias" aria-labelledby="t-categorias">
     <div class="bloco-cabeca">
-      <p class="rotulo-pergunta">Pergunta de negócio</p>
+      <p class="rotulo-pergunta">Pauta 2</p>
       <h2 id="t-categorias">Quais categorias trazem mais dinheiro?</h2>
       <p class="resposta">{{resposta_categorias}}</p>
       <p class="nota-cabeca">Os nomes são os da base, sem acento. Produto sem categoria aparece como "Sem categoria". Consulta <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/03_top_categorias.sql">03_top_categorias.sql</a>.</p>
@@ -520,7 +531,7 @@ details[open] summary { margin-bottom: 0.5rem; }
   <!-- 3. Atraso x nota -->
   <section class="bloco" id="atraso" aria-labelledby="t-atraso">
     <div class="bloco-cabeca">
-      <p class="rotulo-pergunta">Pergunta de negócio</p>
+      <p class="rotulo-pergunta">Pauta 3</p>
       <h2 id="t-atraso">Atrasar a entrega piora a nota do cliente?</h2>
       <p class="resposta">{{resposta_atraso}}</p>
       <p class="nota-cabeca">Atraso é o dia da entrega menos o dia prometido na compra. Só pedidos entregues e avaliados; quem avaliou duas vezes conta uma vez, pela média. Consultas <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/04_atraso_x_avaliacao.sql">04</a> e <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/07_atraso_por_dia.sql">07</a>.</p>
@@ -551,6 +562,16 @@ details[open] summary { margin-bottom: 0.5rem; }
         <p class="sr" id="anuncio-atraso" aria-live="polite"></p>
       </div>
 
+      <div class="cartao firme">
+        <h3>Quão firme é esse número</h3>
+        <dl class="firme-lista">
+          <div><dt class="firme-num">{{queda8}}</dt><dd>pontos a menos com 8 dias ou mais de atraso. Intervalo de 95%: {{queda8_ic}}. Teste de diferença de médias (Welch): p {{p_valor8}}, com {{pedidos_prazo}} pedidos no prazo e {{pedidos_atraso8}} atrasados.</dd></div>
+          <div><dt class="firme-num">{{queda_estado}}</dt><dd>pontos a menos para qualquer atraso quando comparo pedidos do mesmo estado. A nota caiu em {{estados_com_queda}} dos {{estados_comparados}} estados.</dd></div>
+          <div><dt class="firme-num">{{queda_depois}}</dt><dd>ponto a menos com 1 a 7 dias de atraso, contando só quem avaliou depois de receber ({{depois_curto_pedidos}} pedidos). Intervalo de 95%: {{queda_depois_ic}}.</dd></div>
+        </dl>
+        <p class="ajuda">A Olist manda a pesquisa quando o pedido chega ou quando vence a data prometida. Por isso {{avaliou_antes8}} dos {{pedidos_atraso8}} pedidos com 8 dias ou mais foram avaliados antes da entrega, e essa nota fala da espera pelo produto.</p>
+      </div>
+
       <figure class="estatico" style="margin:0">
         <img src="graficos/atraso_avaliacao.png" {{tam_atraso_avaliacao}} loading="lazy" decoding="async"
              alt="Nota média por faixa de atraso: no prazo {{nota_prazo}}, com 8 dias ou mais {{nota_atraso8}}.">
@@ -561,7 +582,7 @@ details[open] summary { margin-bottom: 0.5rem; }
   <!-- 4. Estados -->
   <section class="bloco" id="estados" aria-labelledby="t-estados">
     <div class="bloco-cabeca">
-      <p class="rotulo-pergunta">Pergunta de negócio</p>
+      <p class="rotulo-pergunta">Pauta 4</p>
       <h2 id="t-estados">De onde vêm os pedidos?</h2>
       <p class="resposta">{{resposta_estados}}</p>
       <p class="nota-cabeca">Estado do cliente que comprou. Ticket médio com frete. Consulta <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/05_estados.sql">05_estados.sql</a>.</p>
@@ -611,7 +632,7 @@ details[open] summary { margin-bottom: 0.5rem; }
   <!-- 5. Ticket e recompra -->
   <section class="bloco" id="clientes" aria-labelledby="t-clientes">
     <div class="bloco-cabeca">
-      <p class="rotulo-pergunta">Pergunta de negócio</p>
+      <p class="rotulo-pergunta">Pauta 5</p>
       <h2 id="t-clientes">Quanto o cliente gasta, e ele volta?</h2>
       <p class="resposta">{{resposta_clientes}}</p>
       <p class="nota-cabeca">Cada pedido gera um código de cliente novo na base; para a recompra usei o código único da pessoa. Consultas <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/02_ticket_medio.sql">02</a> e <a href="https://github.com/CarvalhoO3/analise-vendas-ecommerce/blob/main/sql/06_recompra.sql">06</a>.</p>
@@ -635,10 +656,10 @@ details[open] summary { margin-bottom: 0.5rem; }
         <div><dt>Licença</dt><dd><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>: uso com crédito, sem fins comerciais.</dd></div>
         <div><dt>Período</dt><dd>{{periodo}}, só meses completos. 2016 tem poucos pedidos e set/out de 2018 estão cortados na base.</dd></div>
         <div><dt>Filtro</dt><dd>Pedidos cancelados ou indisponíveis ficam de fora.</dd></div>
-        <div><dt>Cuidados nas contas</dt><dd><ul>
+        <div><dt>Regras das contas</dt><dd><ul>
           <li>Um pedido pode ter vários itens: somo os itens antes de tirar o ticket médio.</li>
           <li>Alguns pedidos têm mais de uma avaliação: uso a média por pedido.</li>
-          <li>Na recompra, conto pessoas pelo <code>customer_unique_id</code>, não pelo código do pedido.</li>
+          <li>Na recompra, conto pessoas pelo <code>customer_unique_id</code>, que identifica o cliente entre pedidos.</li>
         </ul></dd></div>
         <div><dt>Ferramentas</dt><dd>SQL (SQLite), Python (pandas, matplotlib), HTML, CSS e JavaScript sem bibliotecas.</dd></div>
       </dl>
@@ -662,7 +683,7 @@ details[open] summary { margin-bottom: 0.5rem; }
   'use strict';
   var D = JSON.parse(document.getElementById('dados').textContent);
   var NS = 'http://www.w3.org/2000/svg';
-  var COBALTO = '#2B45D8', MARCA = '#F2C230', TINTA = '#18202D';
+  var COBALTO = '#1F5C52', MARCA = '#E07A4F', TINTA = '#212823';
 
   // ---------- formatação em português ----------
   function br(v, c) { return v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); }
@@ -778,7 +799,7 @@ details[open] summary { margin-bottom: 0.5rem; }
 
       var foco = el('g', { style: 'display:none' });
       var guia = el('line', { y1: m.t, y2: m.t + ih, stroke: TINTA, 'stroke-opacity': 0.35, 'stroke-width': 1 });
-      var ponto = el('circle', { r: 5, fill: COBALTO, stroke: '#F7F8F5', 'stroke-width': 2 });
+      var ponto = el('circle', { r: 5, fill: COBALTO, stroke: '#FBFAF6', 'stroke-width': 2 });
       foco.appendChild(guia); foco.appendChild(ponto); svg.appendChild(foco);
       var area = el('rect', { x: m.l - 10, y: 0, width: iw + 20, height: H, fill: 'transparent' });
       svg.appendChild(area);
@@ -1029,7 +1050,7 @@ details[open] summary { margin-bottom: 0.5rem; }
       ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais',
       PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte',
       RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
-    var RAMPA = ['#A0ACEB', '#7385E4', '#3E54D8', '#24379F', '#141F66'];
+    var RAMPA = ['#C4DDD6', '#8DBFB2', '#3F7F71', '#255F53', '#123A32'];
     var TEXTO_CLARO = [false, false, true, true, true];
     var mapa = document.getElementById('mapa'), legenda = document.getElementById('legenda-mapa');
     var detalhe = document.getElementById('detalhe-uf'), tabela = document.getElementById('tabela-estados');

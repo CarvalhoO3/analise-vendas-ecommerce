@@ -1,0 +1,4 @@
+﻿grupo,pedidos,media,variancia,notas_1_ou_2,avaliou_antes_da_entrega,media_quem_avaliou_depois,variancia_quem_avaliou_depois
+no_prazo,89672,4.28058,1.341922,8505,344,4.281746,1.340379
+atraso_1_a_7,3671,2.696132,2.74783,1832,2026,3.513678,2.261971
+atraso_8_ou_mais,2860,1.692657,1.50152,2270,2859,3.0,0.0

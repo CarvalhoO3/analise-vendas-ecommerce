@@ -12,6 +12,7 @@ Como rodar:  python -I analise.py
 """
 import html
 import json
+import math
 import re
 import sqlite3
 from pathlib import Path
@@ -42,7 +43,7 @@ TABELAS = {
     "products": ("olist_products_dataset.csv", [
         "product_id", "product_category_name"]),
     "reviews": ("olist_order_reviews_dataset.csv", [
-        "review_id", "order_id", "review_score"]),
+        "review_id", "order_id", "review_score", "review_creation_date"]),
 }
 # colunas que deveriam ser únicas em cada tabela
 CHAVES = {
@@ -52,10 +53,10 @@ CHAVES = {
     "products": ["product_id"],
 }
 
-AZUL = "#1f4e79"
-LARANJA = "#d9822b"
-VERMELHO = "#b23a3a"
-CINZA = "#8a96a3"
+AZUL = "#1f5c52"
+LARANJA = "#d08a3c"
+VERMELHO = "#b3472a"
+CINZA = "#8f978f"
 MESES = "jan fev mar abr mai jun jul ago set out nov dez".split()
 
 plt.rcParams.update({
@@ -222,7 +223,101 @@ def grafico_recompra(df):
     salvar(fig, "recompra.png")
 
 
-# ---------- 3. números e conclusões ----------
+# ---------- 3. estatística do achado principal ----------
+
+Z95 = 1.959964
+
+
+def wilson(sucessos, n):
+    """Intervalo de 95% de Wilson para uma proporção, em %."""
+    p = sucessos / n
+    centro = (p + Z95**2 / (2 * n)) / (1 + Z95**2 / n)
+    meia = Z95 * math.sqrt(p * (1 - p) / n + Z95**2 / (4 * n**2)) / (1 + Z95**2 / n)
+    return 100 * (centro - meia), 100 * (centro + meia)
+
+
+def comparar(a, b):
+    """Diferença de médias b - a (Welch), com intervalo de 95% e p-valor.
+    Com milhares de pedidos por grupo, a aproximação normal vale."""
+    dif = b["media"] - a["media"]
+    ep = math.sqrt(a["variancia"] / a["pedidos"] + b["variancia"] / b["pedidos"])
+    z = dif / ep
+    p = math.erfc(abs(z) / math.sqrt(2))
+    pa, pb = a["notas_1_ou_2"] / a["pedidos"], b["notas_1_ou_2"] / b["pedidos"]
+    ep_p = math.sqrt(pa * (1 - pa) / a["pedidos"] + pb * (1 - pb) / b["pedidos"])
+    return {
+        "dif_nota": dif, "dif_nota_ic_baixo": dif - Z95 * ep, "dif_nota_ic_alto": dif + Z95 * ep,
+        "z": z, "p_valor": p,
+        "dif_pp_ruins": 100 * (pb - pa),
+        "dif_pp_ruins_ic_baixo": 100 * (pb - pa - Z95 * ep_p),
+        "dif_pp_ruins_ic_alto": 100 * (pb - pa + Z95 * ep_p),
+    }
+
+
+def estatistica(r):
+    """Grava resultados/estatistica_atraso.csv e devolve os números para o texto."""
+    teste = r["09_atraso_teste"].set_index("grupo")
+    prazo, longo = teste.loc["no_prazo"], teste.loc["atraso_8_ou_mais"]
+    curto = teste.loc["atraso_1_a_7"]
+    # todos os atrasados juntos (1 dia ou mais): junta as duas faixas pela variância combinada
+    n = curto["pedidos"] + longo["pedidos"]
+    media = (curto["pedidos"] * curto["media"] + longo["pedidos"] * longo["media"]) / n
+    var = (curto["pedidos"] * (curto["variancia"] + curto["media"] ** 2)
+           + longo["pedidos"] * (longo["variancia"] + longo["media"] ** 2)) / n - media ** 2
+    todos = {"pedidos": n, "media": media, "variancia": var,
+             "notas_1_ou_2": curto["notas_1_ou_2"] + longo["notas_1_ou_2"]}
+
+    # comparação mais justa: só quem avaliou depois de receber. Fica de fora o atraso
+    # de 8 dias ou mais, em que quase ninguém avaliou depois da entrega.
+    def depois(g):
+        return {"pedidos": g["pedidos"] - g["avaliou_antes_da_entrega"], "media": g["media_quem_avaliou_depois"],
+                "variancia": g["variancia_quem_avaliou_depois"], "notas_1_ou_2": 0}
+    cd = comparar(depois(prazo), depois(curto))
+
+    linhas = []
+    for nome, g in [("atraso_8_ou_mais", longo), ("atraso_1_ou_mais", todos)]:
+        c = comparar(prazo, g)
+        linhas.append({"comparacao": f"{nome} vs no_prazo", **{k: round(v, 6) for k, v in c.items()}})
+    linhas.append({"comparacao": "atraso_1_a_7 vs no_prazo, só quem avaliou depois de receber",
+                   **{k: round(cd[k], 6) for k in ["dif_nota", "dif_nota_ic_baixo", "dif_nota_ic_alto", "z", "p_valor"]}})
+    for nome, g in [("no_prazo", prazo), ("atraso_8_ou_mais", longo)]:
+        baixo, alto = wilson(g["notas_1_ou_2"], g["pedidos"])
+        linhas.append({"comparacao": f"pct_notas_1_ou_2 {nome}", "ic_baixo": round(baixo, 4), "ic_alto": round(alto, 4)})
+
+    # mesma comparação dentro de cada estado, média ponderada pelos pedidos atrasados
+    est = r["08_atraso_mesmo_estado"].dropna(subset=["diferenca"])
+    dif_estado = (est["diferenca"] * est["pedidos_atrasados"]).sum() / est["pedidos_atrasados"].sum()
+    linhas.append({"comparacao": "atraso_1_ou_mais vs no_prazo, dentro do mesmo estado (ponderado)",
+                   "dif_nota": round(dif_estado, 6)})
+    pd.DataFrame(linhas).to_csv(RESULTADOS / "estatistica_atraso.csv", index=False, encoding="utf-8-sig")
+
+    c8, c1 = comparar(prazo, longo), comparar(prazo, todos)
+    rb, ra = wilson(prazo["notas_1_ou_2"], prazo["pedidos"]), wilson(longo["notas_1_ou_2"], longo["pedidos"])
+    p_txt = "menor que 0,001" if c8["p_valor"] < 0.001 else br(c8["p_valor"], 3)
+    return {
+        "queda8": br(-c8["dif_nota"], 2),
+        "queda8_ic": f"{br(-c8['dif_nota_ic_alto'], 2)} a {br(-c8['dif_nota_ic_baixo'], 2)}",
+        "p_valor8": p_txt,
+        "pedidos_prazo": br(int(prazo["pedidos"]), 0),
+        "pedidos_atraso8": br(int(longo["pedidos"]), 0),
+        "ruins_prazo_ic": f"{br(rb[0])}% a {br(rb[1])}%",
+        "ruins_atraso8_ic": f"{br(ra[0])}% a {br(ra[1])}%",
+        "queda1": br(-c1["dif_nota"], 2),
+        "queda1_ic": f"{br(-c1['dif_nota_ic_alto'], 2)} a {br(-c1['dif_nota_ic_baixo'], 2)}",
+        "queda_estado": br(-dif_estado, 2),
+        "estados_com_queda": str(int((est["diferenca"] < 0).sum())),
+        "estados_comparados": str(len(est)),
+        "avaliou_antes8": br(int(longo["avaliou_antes_da_entrega"]), 0),
+        "avaliou_antes_curto_pct": br(100 * curto["avaliou_antes_da_entrega"] / curto["pedidos"]),
+        "depois_curto_pedidos": br(int(curto["pedidos"] - curto["avaliou_antes_da_entrega"]), 0),
+        "depois_curto_nota": br(curto["media_quem_avaliou_depois"], 2),
+        "depois_prazo_nota": br(prazo["media_quem_avaliou_depois"], 2),
+        "queda_depois": br(-cd["dif_nota"], 2),
+        "queda_depois_ic": f"{br(-cd['dif_nota_ic_alto'], 2)} a {br(-cd['dif_nota_ic_baixo'], 2)}",
+    }
+
+
+# ---------- 4. números e conclusões ----------
 
 def calcular_numeros(r):
     fat = r["01_faturamento_mensal"]
@@ -231,6 +326,7 @@ def calcular_numeros(r):
     atr = r["04_atraso_x_avaliacao"]
     est = r["05_estados"]
     rec = r["06_recompra"]
+    dia = r["07_atraso_por_dia"].set_index("dias")
 
     pico = fat.loc[fat["faturamento"].idxmax()]
     sem1_2017 = fat[fat["mes"].between("2017-01", "2017-06")]["faturamento"].sum()
@@ -271,7 +367,10 @@ def calcular_numeros(r):
         "top3_estados_pct": br(est["participacao_pct"].head(3).sum()),
         "recompra_pct": br(recompra),
         "clientes": br(int(clientes), 0),
+        "nota_dia1": br(dia.loc[1, "nota_media"], 2),
+        "nota_dia3": br(dia.loc[3, "nota_media"], 2),
     }
+    t.update(estatistica(r))
 
     extra_pico = " (mês da Black Friday)" if pico["mes"] == "2017-11" else ""
     conclusoes = [
@@ -283,10 +382,15 @@ def calcular_numeros(r):
         f"e o frete representa {t['frete_pct']}% desse valor.",
         f"Categorias: a líder é {t['cat_lider']}, com {t['cat_lider_pct']}% do faturamento. "
         f"As 3 maiores somam {t['top3_cat_pct']}%.",
-        f"Atraso derruba a nota: pedidos que chegaram no prazo têm nota média "
+        f"Atraso e nota: pedidos que chegaram no prazo têm nota média "
         f"{t['nota_prazo']}; com 8 dias ou mais de atraso, {t['nota_atraso8']}. "
         f"As notas 1 ou 2 sobem de {t['ruins_prazo']}% para {t['ruins_atraso8']}%. "
-        f"{t['pct_atrasados']}% dos pedidos entregues e avaliados chegaram atrasados.",
+        f"{t['pct_atrasados']}% dos pedidos entregues e avaliados chegaram atrasados. "
+        f"A queda de {t['queda8']} pontos tem intervalo de 95% de {t['queda8_ic']} (p {t['p_valor8']}), "
+        f"e comparando pedidos do mesmo estado ela continua em {t['queda_estado']} pontos "
+        f"para qualquer atraso. Cuidado: {t['avaliou_antes8']} dos {t['pedidos_atraso8']} pedidos com "
+        f"8 dias ou mais foram avaliados antes de chegar. Entre quem avaliou já com o produto em mãos, "
+        f"a nota com 1 a 7 dias de atraso fica {t['queda_depois']} ponto abaixo (intervalo de {t['queda_depois_ic']}).",
         f"Concentração e recompra: {t['estado_lider']} responde por {t['estado_lider_pct']}% "
         f"dos pedidos e {t['top3_estados']} somam {t['top3_estados_pct']}%. "
         f"Só {t['recompra_pct']}% dos {t['clientes']} clientes compraram mais de uma vez.",
@@ -294,7 +398,7 @@ def calcular_numeros(r):
     return t, conclusoes
 
 
-# ---------- 4. painel ----------
+# ---------- 5. painel ----------
 
 def linhas_tabela(linhas):
     """Cada linha é uma lista de (texto, classe) e vira um <tr> já escapado."""
@@ -398,10 +502,10 @@ def gerar_painel(t, r):
     xp, yp = pontos[valores.index(topo_v)]
     mini_grafico = (
         f'        <svg viewBox="0 0 {larg} {alt}" aria-hidden="true" focusable="false">'
-        f'<line x1="{folga}" x2="{larg - folga}" y1="{alt - folga}" y2="{alt - folga}" stroke="rgba(24,32,45,.35)"/>'
-        f'<path d="{linha} L{pontos[-1][0]:.1f} {alt - folga} L{folga} {alt - folga} Z" fill="#2B45D8" fill-opacity=".08"/>'
-        f'<path d="{linha}" fill="none" stroke="#2B45D8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
-        f'<circle cx="{xp:.1f}" cy="{yp:.1f}" r="5" fill="#F2C230" stroke="#18202D" stroke-width="1.5"/></svg>')
+        f'<line x1="{folga}" x2="{larg - folga}" y1="{alt - folga}" y2="{alt - folga}" stroke="rgba(33,40,35,.35)"/>'
+        f'<path d="{linha} L{pontos[-1][0]:.1f} {alt - folga} L{folga} {alt - folga} Z" fill="#1F5C52" fill-opacity=".1"/>'
+        f'<path d="{linha}" fill="none" stroke="#1F5C52" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+        f'<circle cx="{xp:.1f}" cy="{yp:.1f}" r="5" fill="#E07A4F" stroke="#212823" stroke-width="1.5"/></svg>')
 
     dados = {
         "mensal": [{"rotulo": rotulo_mes(m), "pedidos": int(p), "faturamento": float(v)}
