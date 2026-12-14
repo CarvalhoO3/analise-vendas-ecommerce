@@ -43,7 +43,7 @@ TABELAS = {
     "products": ("olist_products_dataset.csv", [
         "product_id", "product_category_name"]),
     "reviews": ("olist_order_reviews_dataset.csv", [
-        "review_id", "order_id", "review_score", "review_creation_date"]),
+        "review_id", "order_id", "review_score", "review_answer_timestamp"]),
 }
 # colunas que deveriam ser únicas em cada tabela
 CHAVES = {
@@ -267,18 +267,18 @@ def estatistica(r):
     todos = {"pedidos": n, "media": media, "variancia": var,
              "notas_1_ou_2": curto["notas_1_ou_2"] + longo["notas_1_ou_2"]}
 
-    # comparação mais justa: só quem avaliou depois de receber. Fica de fora o atraso
-    # de 8 dias ou mais, em que quase ninguém avaliou depois da entrega.
+    # comparação mais justa: só quem respondeu a pesquisa depois de receber. Fica de fora
+    # o atraso de 8 dias ou mais, em que poucos responderam depois da entrega.
     def depois(g):
-        return {"pedidos": g["pedidos"] - g["avaliou_antes_da_entrega"], "media": g["media_quem_avaliou_depois"],
-                "variancia": g["variancia_quem_avaliou_depois"], "notas_1_ou_2": 0}
+        return {"pedidos": g["pedidos"] - g["respondeu_antes_da_entrega"], "media": g["media_quem_respondeu_depois"],
+                "variancia": g["variancia_quem_respondeu_depois"], "notas_1_ou_2": 0}
     cd = comparar(depois(prazo), depois(curto))
 
     linhas = []
     for nome, g in [("atraso_8_ou_mais", longo), ("atraso_1_ou_mais", todos)]:
         c = comparar(prazo, g)
         linhas.append({"comparacao": f"{nome} vs no_prazo", **{k: round(v, 6) for k, v in c.items()}})
-    linhas.append({"comparacao": "atraso_1_a_7 vs no_prazo, só quem avaliou depois de receber",
+    linhas.append({"comparacao": "atraso_1_a_7 vs no_prazo, só quem respondeu depois de receber",
                    **{k: round(cd[k], 6) for k in ["dif_nota", "dif_nota_ic_baixo", "dif_nota_ic_alto", "z", "p_valor"]}})
     for nome, g in [("no_prazo", prazo), ("atraso_8_ou_mais", longo)]:
         baixo, alto = wilson(g["notas_1_ou_2"], g["pedidos"])
@@ -307,11 +307,12 @@ def estatistica(r):
         "queda_estado": br(-dif_estado, 2),
         "estados_com_queda": str(int((est["diferenca"] < 0).sum())),
         "estados_comparados": str(len(est)),
-        "avaliou_antes8": br(int(longo["avaliou_antes_da_entrega"]), 0),
-        "avaliou_antes_curto_pct": br(100 * curto["avaliou_antes_da_entrega"] / curto["pedidos"]),
-        "depois_curto_pedidos": br(int(curto["pedidos"] - curto["avaliou_antes_da_entrega"]), 0),
-        "depois_curto_nota": br(curto["media_quem_avaliou_depois"], 2),
-        "depois_prazo_nota": br(prazo["media_quem_avaliou_depois"], 2),
+        "respondeu_antes8": br(int(longo["respondeu_antes_da_entrega"]), 0),
+        "respondeu_depois8": br(int(longo["pedidos"] - longo["respondeu_antes_da_entrega"]), 0),
+        "respondeu_antes_curto_pct": br(100 * curto["respondeu_antes_da_entrega"] / curto["pedidos"]),
+        "depois_curto_pedidos": br(int(curto["pedidos"] - curto["respondeu_antes_da_entrega"]), 0),
+        "depois_curto_nota": br(curto["media_quem_respondeu_depois"], 2),
+        "depois_prazo_nota": br(prazo["media_quem_respondeu_depois"], 2),
         "queda_depois": br(-cd["dif_nota"], 2),
         "queda_depois_ic": f"{br(-cd['dif_nota_ic_alto'], 2)} a {br(-cd['dif_nota_ic_baixo'], 2)}",
     }
@@ -388,9 +389,10 @@ def calcular_numeros(r):
         f"{t['pct_atrasados']}% dos pedidos entregues e avaliados chegaram atrasados. "
         f"A queda de {t['queda8']} pontos tem intervalo de 95% de {t['queda8_ic']} (p {t['p_valor8']}), "
         f"e comparando pedidos do mesmo estado ela continua em {t['queda_estado']} pontos "
-        f"para qualquer atraso. Cuidado: {t['avaliou_antes8']} dos {t['pedidos_atraso8']} pedidos com "
-        f"8 dias ou mais foram avaliados antes de chegar. Entre quem avaliou já com o produto em mãos, "
-        f"a nota com 1 a 7 dias de atraso fica {t['queda_depois']} ponto abaixo (intervalo de {t['queda_depois_ic']}).",
+        f"para qualquer atraso. Cuidado: em {t['respondeu_antes8']} dos {t['pedidos_atraso8']} pedidos com "
+        f"8 dias ou mais, o cliente respondeu a pesquisa antes de o produto chegar. Na faixa de 1 a 7 dias, "
+        f"entre quem respondeu já com o produto em mãos, a nota fica {t['queda_depois']} ponto abaixo "
+        f"da de quem recebeu no prazo (intervalo de {t['queda_depois_ic']}).",
         f"Concentração e recompra: {t['estado_lider']} responde por {t['estado_lider_pct']}% "
         f"dos pedidos e {t['top3_estados']} somam {t['top3_estados_pct']}%. "
         f"Só {t['recompra_pct']}% dos {t['clientes']} clientes compraram mais de uma vez.",

@@ -567,9 +567,9 @@ details[open] summary { margin-bottom: 0.5rem; }
         <dl class="firme-lista">
           <div><dt class="firme-num">{{queda8}}</dt><dd>pontos a menos com 8 dias ou mais de atraso. Intervalo de 95%: {{queda8_ic}}. Teste de diferença de médias (Welch): p {{p_valor8}}, com {{pedidos_prazo}} pedidos no prazo e {{pedidos_atraso8}} atrasados.</dd></div>
           <div><dt class="firme-num">{{queda_estado}}</dt><dd>pontos a menos para qualquer atraso quando comparo pedidos do mesmo estado. A nota caiu em {{estados_com_queda}} dos {{estados_comparados}} estados.</dd></div>
-          <div><dt class="firme-num">{{queda_depois}}</dt><dd>ponto a menos com 1 a 7 dias de atraso, contando só quem avaliou depois de receber ({{depois_curto_pedidos}} pedidos). Intervalo de 95%: {{queda_depois_ic}}.</dd></div>
+          <div><dt class="firme-num">{{queda_depois}}</dt><dd>ponto a menos com 1 a 7 dias de atraso, contando só quem respondeu a pesquisa depois de receber ({{depois_curto_pedidos}} pedidos). Intervalo de 95%: {{queda_depois_ic}}. Esse subgrupo foi separado pela data da resposta, sem sorteio, e pode diferir do resto.</dd></div>
         </dl>
-        <p class="ajuda">A Olist manda a pesquisa quando o pedido chega ou quando vence a data prometida. Por isso {{avaliou_antes8}} dos {{pedidos_atraso8}} pedidos com 8 dias ou mais foram avaliados antes da entrega, e essa nota fala da espera pelo produto.</p>
+        <p class="ajuda">A Olist envia a pesquisa quando o pedido chega ou quando vence a data prometida. Em {{respondeu_antes8}} dos {{pedidos_atraso8}} pedidos com 8 dias ou mais, o cliente respondeu antes de o produto chegar, então essa nota foi dada durante a espera.</p>
       </div>
 
       <figure class="estatico" style="margin:0">

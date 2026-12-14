@@ -2,11 +2,11 @@
 
 *[English version](README.en.md)*
 
-A pergunta que abre a pauta: quanto o atraso na entrega custa na avaliação do cliente?
+A pergunta que abre a pauta: quanto menor é a nota do cliente nos pedidos que chegam atrasados?
 
 Nos 89.672 pedidos da Olist entregues no prazo, a nota média foi 4,28. Nos 2.860 que chegaram com 8 dias ou mais de atraso, foi 1,69. São **2,59 pontos a menos, com intervalo de 95% de 2,54 a 2,63** (teste de Welch, p menor que 0,001), e as notas 1 ou 2 passam de 9,5% para 79,4% dos pedidos.
 
-Antes de levar esse número para a mesa, uma ressalva que mudou a forma como eu o apresento: 2.859 desses 2.860 clientes avaliaram antes de receber o pedido. Contando só quem avaliou já com o produto em mãos, a nota com 1 a 7 dias de atraso fica 0,77 ponto abaixo da nota de quem recebeu no prazo (intervalo de 0,69 a 0,84). A conta completa está em [Quão firme é o número](#quão-firme-é-o-número).
+Antes de levar esse número para a mesa, uma ressalva que mudou a forma como eu o apresento: em 2.783 desses 2.860 pedidos, o cliente respondeu a pesquisa antes de receber o produto. Na faixa de 8 dias ou mais sobram só 77 pedidos respondidos depois da entrega, poucos para uma comparação firme, então a comparação com o produto em mãos fica na faixa de 1 a 7 dias de atraso: contando só quem respondeu depois de receber, a nota fica 0,56 ponto abaixo da de quem recebeu no prazo (intervalo de 0,50 a 0,63). A conta completa está em [Quão firme é o número](#quão-firme-é-o-número).
 
 Base: 97.905 pedidos reais e anonimizados da Olist, de jan/17 a ago/18, publicados no Kaggle. O [painel interativo](https://carvalhoo3.github.io/analise-vendas-ecommerce/painel.html) traz os mesmos números, com filtro de período, busca de categorias, nota dia a dia de atraso e mapa dos estados.
 
@@ -20,7 +20,7 @@ Imaginei o pedido de um gestor comercial: "o que os dados de venda dizem sobre o
 1. Crescimento: o 1º semestre de 2018 faturou R$ 5,6 mi, 177,9% maior que o 1º semestre de 2017 (R$ 2,0 mi). O melhor mês foi nov/17 (mês da Black Friday), com R$ 1,0 mi.
 2. Ticket médio: cada pedido custou em média R$ 160,19 ao cliente, e o frete representa 14,2% desse valor.
 3. Categorias: a líder é Beleza saude, com 9,3% do faturamento. As 3 maiores somam 25,9%.
-4. Atraso e nota: pedidos que chegaram no prazo têm nota média 4,28; com 8 dias ou mais de atraso, 1,69. As notas 1 ou 2 sobem de 9,5% para 79,4%. 6,8% dos pedidos entregues e avaliados chegaram atrasados. A queda de 2,59 pontos tem intervalo de 95% de 2,54 a 2,63 (p menor que 0,001), e comparando pedidos do mesmo estado ela continua em 2,01 pontos para qualquer atraso. Cuidado: 2.859 dos 2.860 pedidos com 8 dias ou mais foram avaliados antes de chegar. Entre quem avaliou já com o produto em mãos, a nota com 1 a 7 dias de atraso fica 0,77 ponto abaixo (intervalo de 0,69 a 0,84).
+4. Atraso e nota: pedidos que chegaram no prazo têm nota média 4,28; com 8 dias ou mais de atraso, 1,69. As notas 1 ou 2 sobem de 9,5% para 79,4%. 6,8% dos pedidos entregues e avaliados chegaram atrasados. A queda de 2,59 pontos tem intervalo de 95% de 2,54 a 2,63 (p menor que 0,001), e comparando pedidos do mesmo estado ela continua em 2,01 pontos para qualquer atraso. Cuidado: em 2.783 dos 2.860 pedidos com 8 dias ou mais, o cliente respondeu a pesquisa antes de o produto chegar. Na faixa de 1 a 7 dias, entre quem respondeu já com o produto em mãos, a nota fica 0,56 ponto abaixo da de quem recebeu no prazo (intervalo de 0,50 a 0,63).
 5. Concentração e recompra: SP responde por 41,9% dos pedidos e SP, RJ, MG somam 66,5%. Só 3,0% dos 94.707 clientes compraram mais de uma vez.
 <!-- CONCLUSOES:FIM -->
 
@@ -35,7 +35,7 @@ O `analise.py` escreve essa lista a partir das consultas e guarda uma cópia em 
 | 8 dias ou mais de atraso contra no prazo | 2,59 pontos a menos | 2,54 a 2,63 |
 | Qualquer atraso (1 dia ou mais) contra no prazo | 2,02 pontos a menos | 1,99 a 2,06 |
 | Qualquer atraso, comparando dentro do mesmo estado | 2,01 pontos a menos | não calculei |
-| 1 a 7 dias de atraso, só quem avaliou depois de receber | 0,77 ponto a menos | 0,69 a 0,84 |
+| 1 a 7 dias de atraso, só quem respondeu a pesquisa depois de receber | 0,56 ponto a menos | 0,50 a 0,63 |
 
 A fatia de notas 1 ou 2 vai de 9,5% (intervalo de Wilson de 9,3% a 9,7%) no prazo para 79,4% (77,8% a 80,8%) com 8 dias ou mais. Tudo isso está em [`resultados/estatistica_atraso.csv`](resultados/estatistica_atraso.csv).
 
@@ -45,11 +45,11 @@ A diferença pode ser acaso? Com milhares de pedidos em cada grupo, uso o teste 
 
 Pode ser a geografia? Estados com mais atraso (21,5% dos pedidos em AL contra 4,5% em SP, em [`resultados/08_atraso_mesmo_estado.csv`](resultados/08_atraso_mesmo_estado.csv)) poderiam ter nota menor por outros motivos. Por isso comparei cada estado com ele mesmo e tirei a média das diferenças, com peso pelo número de pedidos atrasados. Deu 2,01 pontos, quase igual aos 2,02 da comparação geral, e a nota caiu em 26 dos 27 estados. A exceção é o AP, com 2 pedidos atrasados.
 
-O cliente avaliou o produto ou a espera? Segundo a descrição da base no Kaggle, a Olist manda a pesquisa quando o pedido chega ou quando vence a data prometida. A consulta [`09_atraso_teste.sql`](sql/09_atraso_teste.sql) compara a data da avaliação com a data da entrega: 2.859 dos 2.860 pedidos com 8 dias ou mais foram avaliados antes de chegar, e na faixa de 1 a 7 dias isso vale para 55,2% deles. A nota de 1,69 mede, portanto, a experiência de quem ainda esperava. Na faixa de 1 a 7 dias sobram 1.645 pedidos avaliados depois da entrega, com nota média 3,51 contra 4,28 de quem recebeu no prazo. Esses 0,77 ponto são a diferença que sobra quando o produto já foi entregue.
+O cliente respondeu com o produto em mãos? Segundo a descrição da base no Kaggle, a Olist envia a pesquisa quando o pedido chega ou quando vence a data prometida. No dicionário da base, `review_creation_date` é o dia em que a pesquisa foi enviada e `review_answer_timestamp` é o momento da resposta. A consulta [`09_atraso_teste.sql`](sql/09_atraso_teste.sql) compara o momento da resposta com o momento da entrega, com horário: em 2.783 dos 2.860 pedidos com 8 dias ou mais, o cliente respondeu antes de o produto chegar, e na faixa de 1 a 7 dias isso vale para 49,6% deles. A nota de 1,69 mede, portanto, a experiência de quem ainda esperava. Na faixa de 1 a 7 dias sobram 1.850 pedidos respondidos depois da entrega, com nota média 3,72 contra 4,28 de quem recebeu no prazo e também respondeu depois de receber. Esses 0,56 ponto comparam um subgrupo separado pela data da resposta, sem sorteio. Quem responde depois da entrega pode ser diferente de quem responde antes, então o número vale para esse subgrupo.
 
 ## A consulta por trás da comparação por estado
 
-São 9 consultas comentadas em [`sql/`](sql/), rodadas pelo `analise.py` num banco SQLite. Esta é a que separa o efeito da geografia. A CTE `por_estado` resume cada estado em uma linha, e duas funções de janela trabalham em cima dela: `SUM(...) OVER ()` dá o peso de cada estado entre os atrasados e `RANK() OVER (...)` ordena os estados pela taxa de atraso.
+São 9 consultas comentadas em [`sql/`](sql/), rodadas pelo `analise.py` num banco SQLite. Esta é a que compara pedidos do mesmo estado. A CTE `por_estado` resume cada estado em uma linha, e duas funções de janela trabalham em cima dela: `SUM(...) OVER ()` dá o peso de cada estado entre os atrasados e `RANK() OVER (...)` ordena os estados pela taxa de atraso.
 
 ```sql
 WITH nota_por_pedido AS (
@@ -96,7 +96,7 @@ O arquivo completo é o [`08_atraso_mesmo_estado.sql`](sql/08_atraso_mesmo_estad
 | `06_recompra.sql` | clientes com mais de um pedido |
 | `07_atraso_por_dia.sql` | nota para cada dia de atraso, de 0 a 21 ou mais |
 | `08_atraso_mesmo_estado.sql` | atraso contra nota dentro de cada estado |
-| `09_atraso_teste.sql` | tamanho, média e variância de cada grupo, e quem avaliou antes da entrega |
+| `09_atraso_teste.sql` | tamanho, média e variância de cada grupo, e quem respondeu a pesquisa antes da entrega |
 
 ## Decisões que tomei
 
@@ -108,7 +108,7 @@ Escolhi 8 dias como corte da faixa mais longa porque a curva dia a dia mostra a 
 
 Para o teste estatístico, escrevi as contas (Welch e intervalo de Wilson) em poucas linhas de Python, a partir de contagens, médias e variâncias que o SQL entrega. Evitei trazer o SciPy só para isso.
 
-O que não deu certo: a primeira versão deste relatório, já publicada, apresentava os 4,28 contra 1,69 como o efeito do atraso na satisfação com a compra. Só quando cruzei a data da avaliação com a data da entrega vi que quase todos os clientes da faixa mais longa avaliaram sem ter recebido nada. Mantive o número, porque ele mede algo real (a reação de quem está esperando), e acrescentei a comparação só com quem avaliou depois de receber, que é menor e mais honesta sobre o produto entregue.
+O que não deu certo, duas vezes. A primeira versão deste relatório, já publicada, apresentava os 4,28 contra 1,69 como o efeito do atraso na satisfação com a compra. Na segunda, cruzei a data da avaliação com a data da entrega e escrevi que 2.859 dos 2.860 clientes da faixa mais longa avaliaram antes de receber. Só que a coluna que usei, `review_creation_date`, é o dia em que a pesquisa foi enviada. Como a Olist envia a pesquisa na data prometida quando o pedido atrasa, aquele número saía quase automático e não provava nada sobre a resposta. Refiz a conta com `review_answer_timestamp`, o momento da resposta, comparado ao momento da entrega. A ressalva continua de pé (2.783 dos 2.860 responderam antes de receber), e a diferença entre quem respondeu com o produto em mãos foi de 0,77 para 0,56 ponto. Mantive o 1,69, porque ele mede algo real (a reação de quem está esperando), e deixei ao lado a comparação só com quem respondeu depois de receber.
 
 ## O que estes números não dizem
 
@@ -121,7 +121,7 @@ O que não deu certo: a primeira versão deste relatório, já publicada, aprese
 
 ## Próximos passos
 
-Se este relatório virasse trabalho de verdade, eu pediria à operação a data exata de envio da pesquisa, para separar quem avaliou esperando de quem avaliou com o produto em mãos sem depender da data de criação da avaliação. Depois testaria um modelo de regressão ordinal com atraso, estado, categoria e valor do frete juntos, porque a comparação por estado controla só a geografia. Também quero ver se quem deu nota baixa por atraso comprou menos de novo, mas a recompra de 3,0% deixa pouca gente para comparar. Por último, levaria as estatísticas desta seção para o Power BI, que hoje mostra só as médias.
+Se este relatório virasse trabalho de verdade, eu testaria um modelo de regressão ordinal com atraso, estado, categoria, valor do frete e o momento da resposta juntos, porque a comparação por estado controla só o estado e a comparação de quem respondeu depois da entrega usa um subgrupo separado pela data. Também quero ver se quem deu nota baixa por atraso comprou menos de novo, mas a recompra de 3,0% deixa pouca gente para comparar. Por último, levaria as estatísticas desta seção para o Power BI, que hoje mostra só as médias.
 
 ## Versão em Power BI
 
